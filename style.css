@@ -1,0 +1,18 @@
+#answers button {
+  margin: 5px;
+}
+body {
+  background-color: lightblue;
+  font-family: Arial;
+  text-align: center;
+}
+
+button {
+  background-color: orange;
+  color: white;
+  font-size: 20px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
