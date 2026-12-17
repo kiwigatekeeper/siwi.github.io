@@ -2,15 +2,65 @@
 <html>
   <head>
     <meta charset="UTF-8">
-    <title>My First Website</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MEDICA Market Opportunity</title>
     <link rel="stylesheet" href="style.css">
   </head>
   <body>
-    <h1>Hello, I'm learning to code!</h1>
-    <p>Click the button to see magic.</p>
-    <button id="magicButton">Click me</button>
-    <p id="message"></p>
-    <a href="quiz.html">Play the quiz 🎮</a>
+    <h1>MEDICA Market Opportunity</h1>
+    <p class="subtitle">Fractures per year and competitor prices, by country</p>
+
+    <div class="stats">
+      <div class="card">
+        <span class="number" id="statCountries"></span>
+        <span class="label">Countries researched</span>
+      </div>
+      <div class="card">
+        <span class="number" id="statFractures"></span>
+        <span class="label">Forearm fractures / year</span>
+      </div>
+      <div class="card">
+        <span class="number" id="statPrices"></span>
+        <span class="label">Countries with competitor prices</span>
+      </div>
+    </div>
+<div class="chart-box">
+  <div class="chart-header">
+    <h2>Top 10 countries</h2>
+    <select id="chartPart">
+      <option value="forearm">Forearm</option>
+      <option value="wrist">Wrist / hand</option>
+      <option value="elbow">Elbow</option>
+      <option value="ankle">Ankle</option>
+    </select>
+  </div>
+  <canvas id="myChart"></canvas>
+</div>
+    <div id="details" class="details hidden"></div>
+
+    <input id="search" type="text" placeholder="🔍 Search a country...">
+
+    <div class="table-box">
+      <table>
+        <thead>
+          <tr>
+            <th data-key="country">Country</th>
+            <th data-key="wrist">Wrist</th>
+            <th data-key="forearm">Forearm</th>
+            <th data-key="elbow">Elbow</th>
+            <th data-key="ankle">Ankle</th>
+            <th>Prices found</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <p class="hint">Click a column title to sort. Click a country to see its details.</p>
+
+    <script src="data.js"></script>
     <script src="script.js"></script>
   </body>
 </html>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="data.js"></script>
+<script src="script.js"></script>

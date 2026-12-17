@@ -16,3 +16,68 @@ button {
   border-radius: 10px;
   cursor: pointer;
 }
+#search {
+  width: 100%;
+  padding: 12px 16px;
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+  margin-bottom: 15px;
+  box-sizing: border-box;
+}
+
+th[data-key] {
+  cursor: pointer;
+  user-select: none;
+}
+
+th.up::after {
+  content: " ▲";
+}
+
+th.down::after {
+  content: " ▼";
+}
+
+tbody tr {
+  cursor: pointer;
+}
+
+.details {
+  background: white;
+  border-left: 5px solid #1a6fd1;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  padding: 20px;
+  margin-bottom: 25px;
+  position: relative;
+  overflow-x: auto;
+}
+
+.details h2 {
+  margin-top: 0;
+}
+
+.details th {
+  background: #eef4fc;
+  color: #222;
+}
+
+#closeDetails {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.hidden {
+  display: none;
+}
+
+.hint {
+  color: #888;
+  font-size: 14px;
+}
