@@ -1,5 +1,5 @@
 // =====================================================
-//  MEDICA Market Opportunity
+//  Market Opportunity
 //  Needs: data.js (the list "countries"), Chart.js, D3, TopoJSON
 // =====================================================
 
@@ -285,6 +285,11 @@ document.getElementById("resetZoom").addEventListener("click", function() {
 //  TOP 10 CHART (Chart.js)
 // =====================================================
 let chart = null;
+
+// Use the same fonts as the rest of the page
+Chart.defaults.font.family = "'Gotham', sans-serif";
+Chart.defaults.font.size = 14;
+Chart.defaults.color = "#222";
 
 function showChart(part) {
   let top10 = countries
