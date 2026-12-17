@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Opportunity</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+
+    <header>
+      <div class="logo-sticker">
+        <img src="logo.png" alt="Castomize Technologies">
+      </div>
+      <h1>🌍 Market Opportunity</h1>
+      <p class="subtitle">Fractures per year, competitor prices and billing codes, by country</p>
+    </header>
+
+    <!-- Key numbers -->
+    <div class="stats">
+      <div class="card stat yellow">
+        <span class="number" id="statCountries"></span>
+        <span class="label">Countries researched</span>
+      </div>
+      <div class="card stat orange">
+        <span class="number" id="statFractures"></span>
+        <span class="label">Forearm fractures / year</span>
+      </div>
+      <div class="card stat green">
+        <span class="number" id="statPrices"></span>
+        <span class="label">Countries with competitor prices</span>
+      </div>
+    </div>
+
+    <!-- World map -->
+    <div class="card map-card">
+      <div class="card-header">
+        <h2>🗺️ Click a country</h2>
+        <button id="resetZoom" class="small-button">↺ Reset zoom</button>
+      </div>
+      <svg id="map"></svg>
+      <div class="legend">
+        <span><i style="background:#ffe066"></i> under 50k</span>
+        <span><i style="background:#ffb347"></i> 50k – 200k</span>
+        <span><i style="background:#ff7b54"></i> 200k – 1M</span>
+        <span><i style="background:#e63946"></i> over 1M</span>
+        <span><i style="background:#a0e7a0"></i> researched, no volume data</span>
+        <span class="legend-note">Forearm fractures / year · scroll to zoom, drag to move</span>
+      </div>
+    </div>
+    <div id="tooltip" class="tooltip hidden"></div>
+
+    <!-- Country details (opens when you click) -->
+    <div id="details" class="card details hidden"></div>
+
+    <!-- Top 10 chart -->
+    <div class="card">
+      <div class="card-header">
+        <h2>🏆 Top 10 countries</h2>
+        <select id="chartPart">
+          <option value="forearm">Forearm</option>
+          <option value="wrist">Wrist / hand</option>
+          <option value="elbow">Elbow</option>
+          <option value="ankle">Ankle</option>
+        </select>
+      </div>
+      <canvas id="myChart"></canvas>
+    </div>
+
+    <!-- Table with tabs -->
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" data-mode="fractures">📊 Fractures</button>
+        <button class="tab" data-mode="prices">💰 Competitor prices</button>
+        <button class="tab" data-mode="codes">🧾 Billing codes</button>
+      </div>
+      <input id="search" type="text" placeholder="🔍 Search a country...">
+      <div class="table-box">
+        <table>
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <p class="hint">Click a column title to sort. Click a country to see all its details.</p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+    <script src="data.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>

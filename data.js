@@ -1,4 +1,4 @@
-// Market data from the MEDICA research summary (no contacts, no lead names)
+// Market data by country
 const countries = [
 {"country": "Argentina", "prices": {"wrist": null, "elbow": null, "forearm": null, "ankle": null}, "codes": {"wrist": null, "elbow": null, "forearm": null, "ankle": null}, "fractures": {"wrist": 125228, "forearm": 166971, "elbow": 6385, "ankle": 20570}},
 {"country": "Australia", "prices": {"wrist": null, "elbow": null, "forearm": "Clinic: S$248,44 (Cast21)", "ankle": null}, "codes": {"wrist": null, "elbow": null, "forearm": null, "ankle": null}, "fractures": {"wrist": 117955, "forearm": 157273, "elbow": 8512, "ankle": 25834}},
