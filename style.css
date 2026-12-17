@@ -1,13 +1,18 @@
-#answers button {
+@font-face {
+  font-family: 'Gotham';
+  src: url('Gotham Light.otf') format('opentype');
+  font-weight: 300;
+}
+#answers button {font-family: inherit;
   margin: 5px;
 }
-body {
+body {font-family: 'Gotham', sans-serif;
   background-color: lightblue;
   font-family: Arial;
   text-align: center;
 }
 
-button {
+button {font-family: inherit;
   background-color: orange;
   color: white;
   font-size: 20px;
@@ -39,7 +44,7 @@ th.down::after {
   content: " ▼";
 }
 
-tbody tr {
+tbody tr {font-family: 'Gotham', sans-serif;
   cursor: pointer;
 }
 
@@ -80,4 +85,30 @@ tbody tr {
 .hint {
   color: #888;
   font-size: 14px;
+}
+.chart-box {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  padding: 20px;
+  margin-bottom: 30px;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.chart-header h2 {
+  margin: 0;
+}
+
+#chartPart {
+  padding: 8px 12px;
+  font-size: 16px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
 }
