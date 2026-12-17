@@ -200,11 +200,66 @@ function colorFor(c) {
   return "#ffe066";
 }
 
-let svg = d3.select("#map").attr("viewBox", "0 0 960 500");
+// A flat, rectangular world map, like a classroom poster
+// "Miller" projection: the flat map you see on classroom posters
+function millerRaw(lambda, phi) {
+  return [lambda, 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * phi))];
+}
+
+let svg = d3.select("#map").attr("viewBox", "0 0 960 480");
 let mapLayer = svg.append("g");
-let projection = d3.geoNaturalEarth1().scale(175).translate([480, 265]);
+let projection = d3.geoProjection(millerRaw);
 let path = d3.geoPath(projection);
 let tooltip = document.getElementById("tooltip");
+
+// ---------- The "cartoon" trick: rounded, blobby shapes ----------
+// We take the points of each coastline and draw a soft curve through them
+// instead of straight lines. That's what makes the land look hand-drawn.
+let curvyLine = d3.line().curve(d3.curveCatmullRomClosed.alpha(0.5));
+
+function smoothPath(shape) {
+  let rings = [];
+  let ring = null;
+  let stream = projection.stream({
+    point: function(x, y) { if (ring) ring.push([x, y]); },
+    lineStart: function() { ring = []; },
+    lineEnd: function() {
+      // skip tiny islands: they turn into messy squiggles when rounded
+      if (ring && ring.length > 2 && Math.abs(d3.polygonArea(ring)) > 6) rings.push(ring);
+      ring = null;
+    },
+    polygonStart: function() {},
+    polygonEnd: function() {},
+    sphere: function() {}
+  });
+  d3.geoStream(shape, stream);
+  return rings.map(function(r) { return curvyLine(r); }).join("");
+}
+
+// Put the pin in the middle of the country's biggest piece of land
+// (so the USA pin isn't pulled north by Alaska)
+function pinPoint(shape) {
+  if (shape.geometry.type !== "MultiPolygon") {
+    return path.centroid(shape);
+  }
+  let biggest = null;
+  let biggestArea = 0;
+  shape.geometry.coordinates.forEach(function(polygon) {
+    let piece = { type: "Polygon", coordinates: polygon };
+    let area = d3.geoArea(piece);
+    if (area > biggestArea) {
+      biggestArea = area;
+      biggest = piece;
+    }
+  });
+  return path.centroid(biggest);
+}
+
+// Tiny countries that are too small for the simple map: we place their pin by hand
+let extraPins = [
+  { name: "Hong Kong", lonLat: [114.17, 22.32] },
+  { name: "Malta", lonLat: [14.45, 35.9] }
+];
 
 function showTooltip(event, c) {
   tooltip.innerHTML =
@@ -220,16 +275,36 @@ function hideTooltip() {
   tooltip.classList.add("hidden");
 }
 
-d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json").then(function(world) {
-  let shapes = topojson.feature(world, world.objects.countries).features.filter(function(d) {
-    return d.properties.name !== "Antarctica";
-  });
+// ---------- The ocean ----------
+mapLayer.append("rect")
+  .attr("class", "ocean")
+  .attr("x", -2000).attr("y", -2000)
+  .attr("width", 5000).attr("height", 5000);
 
-  // 1. Draw every country
-  mapLayer.selectAll("path")
+// "110m" = the simple version of the world map, perfect for smooth cartoon shapes
+d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json").then(function(world) {
+  // No Antarctica: it only adds a wobbly shape at the bottom
+  let geometries = world.objects.countries.geometries.filter(function(g) {
+    return g.properties.name !== "Antarctica";
+  });
+  let shapes = topojson.feature(world, { type: "GeometryCollection", geometries: geometries }).features;
+  let allLand = topojson.merge(world, geometries);
+
+  // Zoom the map so the land fills the frame
+  projection.fitExtent([[15, 15], [945, 465]], allLand);
+
+  // 1. The pale "halo" around every coast (drawn first, underneath)
+  mapLayer.append("path")
+    .attr("class", "land-halo")
+    .attr("d", smoothPath(allLand));
+
+  // 2. Every country, with soft curvy borders
+  mapLayer.append("g")
+    .attr("class", "land")
+    .selectAll("path")
     .data(shapes)
     .join("path")
-    .attr("d", path)
+    .attr("d", function(d) { return smoothPath(d); })
     .attr("class", function(d) {
       return countryByMapName[d.properties.name] ? "country researched" : "country";
     })
@@ -246,24 +321,39 @@ d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json").then(fu
       if (c) showDetails(c);
     });
 
-  // 2. A round "pin" on each researched country (helps with tiny ones like Malta)
-  let researchedShapes = shapes.filter(function(d) {
-    return countryByMapName[d.properties.name];
+  // 3. A thick, dark coastline on top, like a cartoon outline
+  mapLayer.append("path")
+    .attr("class", "coastline")
+    .attr("d", smoothPath(allLand));
+
+  // 4. A round "pin" on each researched country
+  let pins = [];
+  shapes.forEach(function(d) {
+    let c = countryByMapName[d.properties.name];
+    if (c) {
+      pins.push({ country: c, point: pinPoint(d) });
+    }
+  });
+  extraPins.forEach(function(p) {
+    let c = countryByMapName[p.name];
+    if (c) {
+      pins.push({ country: c, point: projection(p.lonLat) });
+    }
   });
 
   mapLayer.selectAll("circle")
-    .data(researchedShapes)
+    .data(pins)
     .join("circle")
     .attr("class", "pin")
     .attr("r", 4)
-    .attr("cx", function(d) { return path.centroid(d)[0]; })
-    .attr("cy", function(d) { return path.centroid(d)[1]; })
-    .on("mousemove", function(event, d) {
-      showTooltip(event, countryByMapName[d.properties.name]);
+    .attr("cx", function(p) { return p.point[0]; })
+    .attr("cy", function(p) { return p.point[1]; })
+    .on("mousemove", function(event, p) {
+      showTooltip(event, p.country);
     })
     .on("mouseleave", hideTooltip)
-    .on("click", function(event, d) {
-      showDetails(countryByMapName[d.properties.name]);
+    .on("click", function(event, p) {
+      showDetails(p.country);
     });
 });
 
@@ -331,4 +421,10 @@ document.getElementById("chartPart").addEventListener("change", function() {
 
 // ---------- Start ----------
 showTable(currentList);
-showChart("forearm");
+
+// The chart is drawn like a picture, so we wait until Gotham has loaded first
+document.fonts.load("14px Gotham").then(function() {
+  showChart("forearm");
+}).catch(function() {
+  showChart("forearm");
+});

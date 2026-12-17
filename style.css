@@ -112,27 +112,53 @@ h2 {
 #map {
   width: 100%;
   height: auto;
-  background: #8fdcff;
+  background: #3fd0d4;
   border: 3px solid var(--ink);
   border-radius: 16px;
   cursor: grab;
 }
 
+/* Turquoise ocean, like a children's map */
+.ocean {
+  fill: #3fd0d4;
+}
+
+/* The pale glow around every coast */
+.land-halo {
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.12));
+  fill: #c8f7f5;
+  stroke: #c8f7f5;
+  stroke-width: 14;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Countries: soft white borders between them */
 .country {
-  fill: #fdf6e3;
-  stroke: var(--ink);
-  stroke-width: 0.6;
+  fill: #fff7e0;
+  stroke: white;
+  stroke-width: 1;
+  stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 
 .country.researched {
-  stroke-width: 1.5;
   cursor: pointer;
   transition: filter 0.15s;
 }
 
 .country.researched:hover {
-  filter: brightness(1.15) drop-shadow(2px 2px 0 var(--ink));
+  filter: brightness(1.12) saturate(1.2);
+}
+
+/* Thick dark cartoon outline around the land */
+.coastline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
 }
 
 .pin {
