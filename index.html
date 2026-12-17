@@ -58,6 +58,22 @@
       </div>
       <p class="hint">Pick a competitor to see where it sells and at what price. The map highlights its countries.</p>
       <div id="competitorButtons" class="chips"></div>
+      <div id="competitorFilters" class="filters hidden">
+        <label>Sort by
+          <select id="competitorSort">
+            <option value="country">Country (A → Z)</option>
+            <option value="low">Price: lowest first</option>
+            <option value="high">Price: highest first</option>
+          </select>
+        </label>
+        <label>Show
+          <select id="competitorType">
+            <option value="all">All prices</option>
+            <option value="clinic">Clinic prices only</option>
+            <option value="patient">Retail prices only</option>
+          </select>
+        </label>
+      </div>
       <div id="competitorDetails"></div>
     </div>
 

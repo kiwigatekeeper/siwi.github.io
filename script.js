@@ -429,7 +429,21 @@ document.getElementById("chartPart").addEventListener("change", function() {
 let competitorButtons = document.getElementById("competitorButtons");
 let competitorDetails = document.getElementById("competitorDetails");
 let showAllButton = document.getElementById("showAllCompetitors");
-let typeNames = { clinic: "Clinic price", patient: "Patient price", unclear: "Unclear" };
+let competitorFilters = document.getElementById("competitorFilters");
+let sortSelect = document.getElementById("competitorSort");
+let typeSelect = document.getElementById("competitorType");
+let currentCompetitor = null;
+
+// "patient" in the spreadsheet = the retail price a patient pays
+let typeNames = {
+  clinic: "🏥 Clinic price",
+  patient: "🛒 Retail price",
+  unclear: "❓ Unclear"
+};
+
+function typeBadge(type) {
+  return "<span class='badge " + type + "'>" + (typeNames[type] || type) + "</span>";
+}
 
 // 1. Group the offers by competitor
 let competitors = {};
@@ -470,34 +484,69 @@ function showCompetitor(name, button) {
   });
   button.classList.add("active");
   showAllButton.classList.remove("hidden");
+  competitorFilters.classList.remove("hidden");
 
-  let offers = competitors[name].slice().sort(function(a, b) {
+  currentCompetitor = name;
+  showCompetitorTable();
+  highlightOnMap(countriesOf(name));
+}
+
+// Draws the price table, using the "Sort by" and "Show" menus
+function showCompetitorTable() {
+  let name = currentCompetitor;
+  let sortBy = sortSelect.value;
+  let type = typeSelect.value;
+
+  // keep only the price type that was picked
+  let offers = competitors[name].filter(function(o) {
+    return type === "all" || o.type === type;
+  });
+
+  // sort the rows
+  offers.sort(function(a, b) {
+    if (sortBy === "low") return a.priceNumber - b.priceNumber;
+    if (sortBy === "high") return b.priceNumber - a.priceNumber;
     return a.country.localeCompare(b.country) || a.priceNumber - b.priceNumber;
   });
-  let places = countriesOf(name);
+
+  if (offers.length === 0) {
+    competitorDetails.innerHTML = "<p class='competitor-summary'><strong>" + name +
+      "</strong> has no " + (type === "clinic" ? "clinic" : "retail") + " prices in our research.</p>";
+    return;
+  }
+
+  let places = [];
+  offers.forEach(function(o) {
+    if (!places.includes(o.country)) places.push(o.country);
+  });
   let cheapest = offers.reduce(function(min, o) {
     return o.priceNumber < min.priceNumber ? o : min;
   });
 
-  let html = "<p class='competitor-summary'><strong>" + name + "</strong> sells in <strong>" +
+  let html = "<p class='competitor-summary'><strong>" + name + "</strong> · " +
+    offers.length + (offers.length === 1 ? " price" : " prices") + " in " +
     places.length + (places.length === 1 ? " country" : " countries") +
-    "</strong> · cheapest: <span class='price-tag'>S$" + cheapest.price + "</span> in " + cheapest.country + "</p>";
+    " · cheapest: <span class='price-tag'>S$" + cheapest.price + "</span> " +
+    typeBadge(cheapest.type) + " in " + cheapest.country + "</p>";
 
-  html = html + "<div class='table-box'><table><tr><th>Country</th><th>Body part</th><th>Product</th><th>Price (SGD)</th><th>Price type</th></tr>";
-  offers.forEach(function(o) {
+  html = html + "<div class='table-box'><table><tr><th>#</th><th>Country</th><th>Body part</th><th>Product</th><th>Price (SGD)</th><th>Clinic or retail?</th></tr>";
+  offers.forEach(function(o, i) {
     html = html + "<tr>" +
+      "<td>" + (i + 1) + "</td>" +
       "<td><strong>" + o.country + "</strong></td>" +
       "<td>" + partNames[o.part] + "</td>" +
       "<td>" + o.product + "</td>" +
       "<td><span class='price-tag'>S$" + o.price + "</span></td>" +
-      "<td>" + (typeNames[o.type] || o.type) + "</td>" +
+      "<td>" + typeBadge(o.type) + "</td>" +
       "</tr>";
   });
   html = html + "</table></div>";
+  html = html + "<p class='hint'>🏥 Clinic price = what a clinic or hospital pays · 🛒 Retail price = what a patient pays</p>";
   competitorDetails.innerHTML = html;
-
-  highlightOnMap(places);
 }
+
+sortSelect.addEventListener("change", showCompetitorTable);
+typeSelect.addEventListener("change", showCompetitorTable);
 
 // Fade out every country where this competitor doesn't sell
 function highlightOnMap(places) {
@@ -517,7 +566,9 @@ showAllButton.addEventListener("click", function() {
     b.classList.remove("active");
   });
   competitorDetails.innerHTML = "";
+  currentCompetitor = null;
   showAllButton.classList.add("hidden");
+  competitorFilters.classList.add("hidden");
   highlightOnMap([]);
 });
 
