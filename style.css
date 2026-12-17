@@ -1,34 +1,230 @@
+/* ---------- Your Gotham font ---------- */
 @font-face {
   font-family: 'Gotham';
   src: url('Gotham Light.otf') format('opentype');
   font-weight: 300;
 }
-#answers button {font-family: inherit;
-  margin: 5px;
-}
-body {font-family: 'Gotham', sans-serif;
-  background-color: lightblue;
-  font-family: Arial;
-  text-align: center;
+
+/* ---------- Cartoon colours (change them here!) ---------- */
+:root {
+  --ink: #222;
+  --paper: #fff8e7;
+  --blue: #4cc9f0;
+  --yellow: #ffe066;
+  --orange: #ffb347;
+  --red: #ff7b54;
+  --green: #a0e7a0;
 }
 
-button {font-family: inherit;
-  background-color: orange;
-  color: white;
-  font-size: 20px;
-  padding: 10px 20px;
-  border: none;
-  border-radius: 10px;
+body {
+  font-family: 'Gotham', sans-serif;
+  background-color: var(--paper);
+  background-image: radial-gradient(#f3e3b8 2px, transparent 2px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  margin: 0;
+  padding: 30px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+h1, h2, .number, .tab, button, select {
+  font-family: 'Fredoka', 'Gotham', sans-serif;
+}
+
+h1 {
+  font-size: 42px;
+  margin-bottom: 5px;
+}
+
+h2 {
+  margin: 0;
+}
+
+.subtitle {
+  margin-top: 0;
+  font-size: 18px;
+}
+
+/* ---------- Cartoon cards: thick outline + hard shadow ---------- */
+.card {
+  background: white;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 6px 6px 0 var(--ink);
+  padding: 20px;
+  margin-bottom: 30px;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.stats {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 25px 0;
+}
+
+.stat {
+  flex: 1;
+  min-width: 200px;
+  margin-bottom: 0;
+}
+
+.stat.yellow { background: var(--yellow); }
+.stat.orange { background: var(--orange); }
+.stat.green  { background: var(--green); }
+
+.number {
+  display: block;
+  font-size: 38px;
+  font-weight: 700;
+}
+
+/* ---------- Map ---------- */
+.map-card {
+  background: var(--blue);
+}
+
+#map {
+  width: 100%;
+  height: auto;
+  background: #8fdcff;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  cursor: grab;
+}
+
+.country {
+  fill: #fdf6e3;
+  stroke: var(--ink);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.country.researched {
+  stroke-width: 1.5;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.country.researched:hover {
+  filter: brightness(1.15) drop-shadow(2px 2px 0 var(--ink));
+}
+
+.pin {
+  fill: white;
+  stroke: var(--ink);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
   cursor: pointer;
 }
+
+.pin:hover {
+  fill: var(--yellow);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.legend i {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  vertical-align: middle;
+}
+
+.legend-note {
+  width: 100%;
+}
+
+.tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: white;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 10px 14px;
+  font-size: 14px;
+  z-index: 10;
+}
+
+/* ---------- Buttons, tabs, inputs ---------- */
+button, select {
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--ink);
+  background: white;
+  font-size: 16px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+button:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+}
+
+.tab.active {
+  background: var(--yellow);
+}
+
 #search {
   width: 100%;
   padding: 12px 16px;
   font-size: 16px;
-  border: 1px solid #ccc;
-  border-radius: 10px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
   margin-bottom: 15px;
   box-sizing: border-box;
+  font-family: inherit;
+}
+
+/* ---------- Table ---------- */
+.table-box {
+  overflow-x: auto;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 2px solid #eee;
+  vertical-align: top;
+}
+
+th {
+  background: var(--ink);
+  color: white;
+  font-family: 'Fredoka', sans-serif;
 }
 
 th[data-key] {
@@ -36,46 +232,41 @@ th[data-key] {
   user-select: none;
 }
 
-th.up::after {
-  content: " ▲";
-}
+th.up::after { content: " ▲"; }
+th.down::after { content: " ▼"; }
 
-th.down::after {
-  content: " ▼";
-}
-
-tbody tr {font-family: 'Gotham', sans-serif;
+tbody tr {
   cursor: pointer;
 }
 
+tbody tr:hover {
+  background: #fff3c4;
+}
+
+.empty {
+  color: #bbb;
+}
+
+/* ---------- Details panel ---------- */
 .details {
-  background: white;
-  border-left: 5px solid #1a6fd1;
-  border-radius: 12px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-  padding: 20px;
-  margin-bottom: 25px;
   position: relative;
+  background: #fffdf5;
   overflow-x: auto;
 }
 
 .details h2 {
-  margin-top: 0;
+  margin-bottom: 15px;
 }
 
 .details th {
-  background: #eef4fc;
-  color: #222;
+  background: var(--yellow);
+  color: var(--ink);
 }
 
 #closeDetails {
   position: absolute;
   top: 15px;
   right: 15px;
-  background: none;
-  border: none;
-  font-size: 20px;
-  cursor: pointer;
 }
 
 .hidden {
@@ -83,32 +274,13 @@ tbody tr {font-family: 'Gotham', sans-serif;
 }
 
 .hint {
-  color: #888;
   font-size: 14px;
-}
-.chart-box {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-  padding: 20px;
-  margin-bottom: 30px;
+  margin-bottom: 0;
 }
 
-.chart-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.chart-header h2 {
-  margin: 0;
-}
-
-#chartPart {
-  padding: 8px 12px;
-  font-size: 16px;
-  border-radius: 8px;
-  border: 1px solid #ccc;
+/* ---------- Phones ---------- */
+@media (max-width: 600px) {
+  body { padding: 15px; }
+  h1 { font-size: 30px; }
+  .number { font-size: 30px; }
 }
