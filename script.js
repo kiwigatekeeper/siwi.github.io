@@ -281,6 +281,10 @@ mapLayer.append("rect")
   .attr("x", -2000).attr("y", -2000)
   .attr("width", 5000).attr("height", 5000);
 
+// We keep these so the Competitors section can highlight countries later
+let countryPaths = null;
+let pinDots = null;
+
 // "110m" = the simple version of the world map, perfect for smooth cartoon shapes
 d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json").then(function(world) {
   // No Antarctica: it only adds a wobbly shape at the bottom
@@ -299,7 +303,7 @@ d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json").then(f
     .attr("d", smoothPath(allLand));
 
   // 2. Every country, with soft curvy borders
-  mapLayer.append("g")
+  countryPaths = mapLayer.append("g")
     .attr("class", "land")
     .selectAll("path")
     .data(shapes)
@@ -341,7 +345,7 @@ d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json").then(f
     }
   });
 
-  mapLayer.selectAll("circle")
+  pinDots = mapLayer.selectAll("circle")
     .data(pins)
     .join("circle")
     .attr("class", "pin")
@@ -417,6 +421,104 @@ function showChart(part) {
 
 document.getElementById("chartPart").addEventListener("change", function() {
   showChart(this.value);
+});
+
+// =====================================================
+//  COMPETITORS: pick one, see its countries and prices
+// =====================================================
+let competitorButtons = document.getElementById("competitorButtons");
+let competitorDetails = document.getElementById("competitorDetails");
+let showAllButton = document.getElementById("showAllCompetitors");
+let typeNames = { clinic: "Clinic price", patient: "Patient price", unclear: "Unclear" };
+
+// 1. Group the offers by competitor
+let competitors = {};
+competitorOffers.forEach(function(offer) {
+  if (!competitors[offer.competitor]) {
+    competitors[offer.competitor] = [];
+  }
+  competitors[offer.competitor].push(offer);
+});
+
+function countriesOf(name) {
+  let list = [];
+  competitors[name].forEach(function(offer) {
+    if (!list.includes(offer.country)) list.push(offer.country);
+  });
+  return list;
+}
+
+// 2. One button per competitor, the ones in the most countries first
+let competitorNames = Object.keys(competitors).sort(function(a, b) {
+  return countriesOf(b).length - countriesOf(a).length || a.localeCompare(b);
+});
+
+competitorNames.forEach(function(name) {
+  let button = document.createElement("button");
+  button.className = "chip";
+  button.innerHTML = name + "<span class='count'>" + countriesOf(name).length + "</span>";
+  button.addEventListener("click", function() {
+    showCompetitor(name, button);
+  });
+  competitorButtons.appendChild(button);
+});
+
+// 3. Show one competitor: a table of its prices + highlight on the map
+function showCompetitor(name, button) {
+  document.querySelectorAll(".chip").forEach(function(b) {
+    b.classList.remove("active");
+  });
+  button.classList.add("active");
+  showAllButton.classList.remove("hidden");
+
+  let offers = competitors[name].slice().sort(function(a, b) {
+    return a.country.localeCompare(b.country) || a.priceNumber - b.priceNumber;
+  });
+  let places = countriesOf(name);
+  let cheapest = offers.reduce(function(min, o) {
+    return o.priceNumber < min.priceNumber ? o : min;
+  });
+
+  let html = "<p class='competitor-summary'><strong>" + name + "</strong> sells in <strong>" +
+    places.length + (places.length === 1 ? " country" : " countries") +
+    "</strong> · cheapest: <span class='price-tag'>S$" + cheapest.price + "</span> in " + cheapest.country + "</p>";
+
+  html = html + "<div class='table-box'><table><tr><th>Country</th><th>Body part</th><th>Product</th><th>Price (SGD)</th><th>Price type</th></tr>";
+  offers.forEach(function(o) {
+    html = html + "<tr>" +
+      "<td><strong>" + o.country + "</strong></td>" +
+      "<td>" + partNames[o.part] + "</td>" +
+      "<td>" + o.product + "</td>" +
+      "<td><span class='price-tag'>S$" + o.price + "</span></td>" +
+      "<td>" + (typeNames[o.type] || o.type) + "</td>" +
+      "</tr>";
+  });
+  html = html + "</table></div>";
+  competitorDetails.innerHTML = html;
+
+  highlightOnMap(places);
+}
+
+// Fade out every country where this competitor doesn't sell
+function highlightOnMap(places) {
+  if (!countryPaths) return;
+  let mapNamesOfPlaces = places.map(function(p) { return mapNames[p] || p; });
+
+  countryPaths.classed("dimmed", function(d) {
+    return places.length > 0 && !mapNamesOfPlaces.includes(d.properties.name);
+  });
+  pinDots.classed("dimmed", function(p) {
+    return places.length > 0 && !places.includes(p.country.country);
+  });
+}
+
+showAllButton.addEventListener("click", function() {
+  document.querySelectorAll(".chip").forEach(function(b) {
+    b.classList.remove("active");
+  });
+  competitorDetails.innerHTML = "";
+  showAllButton.classList.add("hidden");
+  highlightOnMap([]);
 });
 
 // ---------- Start ----------

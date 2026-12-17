@@ -42,3 +42,547 @@ const countries = [
 {"country": "United States", "prices": {"wrist": "Clinic: S$256,97 (Spentys) · Patient: S$144,57 (Sporlastic)", "elbow": null, "forearm": "Clinic: S$147,79 (OrthoHeal FlexiOH) · Patient: S$512,78 (Cast21)", "ankle": "Clinic: S$321,23 (Spentys)"}, "codes": {"wrist": "S$609,66 · L3906 (Medicare)", "elbow": "S$1 020,81 · L3763 (Medicare)", "forearm": "S$609,66 · L3906 (Medicare)", "ankle": "S$1 035,01 · L2106 (Medicare)"}, "fractures": {"wrist": 789826, "forearm": 1053101, "elbow": 63962, "ankle": 409148}},
 {"country": "Venezuela", "prices": {"wrist": null, "elbow": null, "forearm": null, "ankle": null}, "codes": {"wrist": null, "elbow": null, "forearm": null, "ankle": null}, "fractures": {"wrist": 106001, "forearm": 141334, "elbow": 6590, "ankle": 13861}}
 ];
+
+// Every competitor price we found: who sells what, where, and for how much (SGD)
+const competitorOffers = [
+  {
+    "competitor": "Cast21",
+    "part": "forearm",
+    "price": "248,44",
+    "type": "clinic",
+    "product": "short arm",
+    "country": "Australia",
+    "priceNumber": 248.44
+  },
+  {
+    "competitor": "Fix it 3D",
+    "part": "forearm",
+    "price": "66,94",
+    "type": "patient",
+    "product": "ABPFix forearm-palm orthosis (forearm)",
+    "country": "Brazil",
+    "priceNumber": 66.94
+  },
+  {
+    "competitor": "Fix it 3D",
+    "part": "wrist",
+    "price": "45,00",
+    "type": "patient",
+    "product": "FastFix / PunhoFix wrist",
+    "country": "Brazil",
+    "priceNumber": 45.0
+  },
+  {
+    "competitor": "Fix it 3D",
+    "part": "wrist",
+    "price": "54,87",
+    "type": "patient",
+    "product": "wrist orthosis at licensed clinics",
+    "country": "Brazil",
+    "priceNumber": 54.87
+  },
+  {
+    "competitor": "Fix it 3D",
+    "part": "ankle",
+    "price": "60,14",
+    "type": "patient",
+    "product": "TornoFix ankle orthosis",
+    "country": "Brazil",
+    "priceNumber": 60.14
+  },
+  {
+    "competitor": "Fix it 3D",
+    "part": "ankle",
+    "price": "113,92",
+    "type": "patient",
+    "product": "TzFix ankle-foot orthosis (custom)",
+    "country": "Brazil",
+    "priceNumber": 113.92
+  },
+  {
+    "competitor": "Fix it 3D",
+    "part": "elbow",
+    "price": "93,06",
+    "type": "patient",
+    "product": "AXPFix long-arm orthosis (axilla to palm, includes elbow)",
+    "country": "Brazil",
+    "priceNumber": 93.06
+  },
+  {
+    "competitor": "OPENCAST",
+    "part": "forearm",
+    "price": "144,55",
+    "type": "patient",
+    "product": "OPENCAST (openM, Korea), wrist",
+    "country": "Czech Republic",
+    "priceNumber": 144.55
+  },
+  {
+    "competitor": "Sporlastic",
+    "part": "wrist",
+    "price": "58,40",
+    "type": "patient",
+    "product": "Sporlastic Manu-Cast Organic",
+    "country": "Czech Republic",
+    "priceNumber": 58.4
+  },
+  {
+    "competitor": "OPENCAST",
+    "part": "ankle",
+    "price": "289,09",
+    "type": "patient",
+    "product": "OPENCAST (openM, Korea), leg / ankle (hlezno)",
+    "country": "Czech Republic",
+    "priceNumber": 289.09
+  },
+  {
+    "competitor": "OPENCAST",
+    "part": "elbow",
+    "price": "237,06",
+    "type": "patient",
+    "product": "OPENCAST (openM, Korea), long arm (forearm + elbow)",
+    "country": "Czech Republic",
+    "priceNumber": 237.06
+  },
+  {
+    "competitor": "Skincasts",
+    "part": "forearm",
+    "price": "42,37",
+    "type": "unclear",
+    "product": "3D-printed splint",
+    "country": "France",
+    "priceNumber": 42.37
+  },
+  {
+    "competitor": "Generic 3D-printed orthoses",
+    "part": "wrist",
+    "price": "118,64",
+    "type": "unclear",
+    "product": "3D-printed wrist orthosis (generic, FDM)",
+    "country": "France",
+    "priceNumber": 118.64
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "forearm",
+    "price": "82,33",
+    "type": "clinic",
+    "product": "short arm",
+    "country": "Germany",
+    "priceNumber": 82.33
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "forearm",
+    "price": "93,64",
+    "type": "clinic",
+    "product": "short arm",
+    "country": "Germany",
+    "priceNumber": 93.64
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "forearm",
+    "price": "101,17",
+    "type": "clinic",
+    "product": "short arm promo bundle (S, M, L + free RizyCure light)",
+    "country": "Germany",
+    "priceNumber": 101.17
+  },
+  {
+    "competitor": "Sporlastic",
+    "part": "wrist",
+    "price": "119,77",
+    "type": "patient",
+    "product": "Sporlastic Manu-Cast Organic FX, wrist",
+    "country": "Germany",
+    "priceNumber": 119.77
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "wrist",
+    "price": "108,03",
+    "type": "clinic",
+    "product": "ulnar gutter (wrist/hand)",
+    "country": "Germany",
+    "priceNumber": 108.03
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "ankle",
+    "price": "175,14",
+    "type": "clinic",
+    "product": "short leg (padded)",
+    "country": "Germany",
+    "priceNumber": 175.14
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "ankle",
+    "price": "149,57",
+    "type": "clinic",
+    "product": "short leg XXS",
+    "country": "Germany",
+    "priceNumber": 149.57
+  },
+  {
+    "competitor": "Enovis Exos",
+    "part": "forearm",
+    "price": "176,23",
+    "type": "patient",
+    "product": "Enovis Exos Manu Advance, short arm (wrist/forearm)",
+    "country": "Germany",
+    "priceNumber": 176.23
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "wrist",
+    "price": "92,24",
+    "type": "clinic",
+    "product": "radial gutter (wrist/hand)",
+    "country": "Germany",
+    "priceNumber": 92.24
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "forearm",
+    "price": "147,16",
+    "type": "clinic",
+    "product": "short arm",
+    "country": "India",
+    "priceNumber": 147.16
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "ankle",
+    "price": "132,79",
+    "type": "clinic",
+    "product": "short leg XXS",
+    "country": "India",
+    "priceNumber": 132.79
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "elbow",
+    "price": "126,27",
+    "type": "clinic",
+    "product": "full arm (elbow)",
+    "country": "India",
+    "priceNumber": 126.27
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "forearm",
+    "price": "82,33",
+    "type": "clinic",
+    "product": "short arm",
+    "country": "Italy",
+    "priceNumber": 82.33
+  },
+  {
+    "competitor": "PlayCast",
+    "part": "forearm",
+    "price": "451,97",
+    "type": "patient",
+    "product": "forearm cast",
+    "country": "Italy",
+    "priceNumber": 451.97
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "forearm",
+    "price": "430,98",
+    "type": "clinic",
+    "product": "short arm",
+    "country": "Mexico",
+    "priceNumber": 430.98
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "wrist",
+    "price": "269,36",
+    "type": "clinic",
+    "product": "thumb spica (wrist + thumb)",
+    "country": "Mexico",
+    "priceNumber": 269.36
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "ankle",
+    "price": "861,95",
+    "type": "clinic",
+    "product": "short leg",
+    "country": "Mexico",
+    "priceNumber": 861.95
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "elbow",
+    "price": "538,72",
+    "type": "clinic",
+    "product": "full arm (elbow)",
+    "country": "Mexico",
+    "priceNumber": 538.72
+  },
+  {
+    "competitor": "Xpert Handtherapie",
+    "part": "wrist",
+    "price": "98,87",
+    "type": "patient",
+    "product": "3D-printed hand splint",
+    "country": "Netherlands",
+    "priceNumber": 98.87
+  },
+  {
+    "competitor": "Sporlastic",
+    "part": "wrist",
+    "price": "77,59",
+    "type": "patient",
+    "product": "Sporlastic Manu-Cast Organic, wrist",
+    "country": "Poland",
+    "priceNumber": 77.59
+  },
+  {
+    "competitor": "Enovis Exos",
+    "part": "forearm",
+    "price": "369,66",
+    "type": "patient",
+    "product": "short arm fracture brace",
+    "country": "Qatar",
+    "priceNumber": 369.66
+  },
+  {
+    "competitor": "AS3DM",
+    "part": "wrist",
+    "price": "14,13",
+    "type": "patient",
+    "product": "AS3DM wrist immobilisation orthosis",
+    "country": "Russia",
+    "priceNumber": 14.13
+  },
+  {
+    "competitor": "Zdravprint",
+    "part": "wrist",
+    "price": "14,13",
+    "type": "patient",
+    "product": "Zdravprint wrist splint (NNIITO hospital, Nizhny Novgorod)",
+    "country": "Russia",
+    "priceNumber": 14.13
+  },
+  {
+    "competitor": "Zdravprint",
+    "part": "wrist",
+    "price": "62,80",
+    "type": "patient",
+    "product": "Zdravprint wrist orthosis",
+    "country": "Russia",
+    "priceNumber": 62.8
+  },
+  {
+    "competitor": "Zdravprint",
+    "part": "ankle",
+    "price": "130,32",
+    "type": "patient",
+    "product": "ankle orthosis",
+    "country": "Russia",
+    "priceNumber": 130.32
+  },
+  {
+    "competitor": "ActivArmor",
+    "part": "forearm",
+    "price": "220,31",
+    "type": "patient",
+    "product": "ActivArmor Southern Africa",
+    "country": "South Africa",
+    "priceNumber": 220.31
+  },
+  {
+    "competitor": "Younext",
+    "part": "forearm",
+    "price": "84,74",
+    "type": "patient",
+    "product": "Younext (Podoactiva), splint",
+    "country": "Spain",
+    "priceNumber": 84.74
+  },
+  {
+    "competitor": "Younext",
+    "part": "forearm",
+    "price": "127,12",
+    "type": "patient",
+    "product": "Younext (Podoactiva), splint (current price)",
+    "country": "Spain",
+    "priceNumber": 127.12
+  },
+  {
+    "competitor": "FIIXIT (Xkelet technology)",
+    "part": "forearm",
+    "price": "254,23",
+    "type": "patient",
+    "product": "FIIXIT, forearm splint FXT-OSN (forearm)",
+    "country": "Spain",
+    "priceNumber": 254.23
+  },
+  {
+    "competitor": "FIIXIT (Xkelet technology)",
+    "part": "ankle",
+    "price": "211,86",
+    "type": "patient",
+    "product": "FIIXIT, ankle immobilisation splint (FXT-OIC / FXT-OIL)",
+    "country": "Spain",
+    "priceNumber": 211.86
+  },
+  {
+    "competitor": "Xkelet",
+    "part": "forearm",
+    "price": "536,71",
+    "type": "unclear",
+    "product": "upper-limb splint",
+    "country": "Spain",
+    "priceNumber": 536.71
+  },
+  {
+    "competitor": "FIIXIT (Xkelet technology)",
+    "part": "wrist",
+    "price": "70,61",
+    "type": "patient",
+    "product": "FIIXIT off-the-shelf 3D wrist brace (S/M/L, Amazon.es)",
+    "country": "Spain",
+    "priceNumber": 70.61
+  },
+  {
+    "competitor": "FIIXIT (Xkelet technology)",
+    "part": "wrist",
+    "price": "141,24",
+    "type": "patient",
+    "product": "FIIXIT Orthotic Lab, upper-limb splint",
+    "country": "Spain",
+    "priceNumber": 141.24
+  },
+  {
+    "competitor": "Sporlastic",
+    "part": "wrist",
+    "price": "166,15",
+    "type": "patient",
+    "product": "Sporlastic Manu-Cast Organic P, wrist + thumb",
+    "country": "Switzerland",
+    "priceNumber": 166.15
+  },
+  {
+    "competitor": "Sporlastic",
+    "part": "wrist",
+    "price": "106,69",
+    "type": "patient",
+    "product": "Sporlastic Manu-Cast Organic, wrist",
+    "country": "Ukraine",
+    "priceNumber": 106.69
+  },
+  {
+    "competitor": "Enovis Exos",
+    "part": "forearm",
+    "price": "347,23",
+    "type": "patient",
+    "product": "short arm fracture brace",
+    "country": "United Arab Emirates",
+    "priceNumber": 347.23
+  },
+  {
+    "competitor": "CastPrint",
+    "part": "ankle",
+    "price": "233,05",
+    "type": "patient",
+    "product": "ankle cast",
+    "country": "United Kingdom",
+    "priceNumber": 233.05
+  },
+  {
+    "competitor": "CastPrint",
+    "part": "forearm",
+    "price": "141,24",
+    "type": "unclear",
+    "product": "CastPrint",
+    "country": "United Kingdom",
+    "priceNumber": 141.24
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "forearm",
+    "price": "147,79",
+    "type": "clinic",
+    "product": "short arm",
+    "country": "United States",
+    "priceNumber": 147.79
+  },
+  {
+    "competitor": "Xkelet",
+    "part": "forearm",
+    "price": "257,03",
+    "type": "unclear",
+    "product": "Xkelet (via Exiom), custom cast",
+    "country": "United States",
+    "priceNumber": 257.03
+  },
+  {
+    "competitor": "Cast21",
+    "part": "forearm",
+    "price": "512,78",
+    "type": "patient",
+    "product": "short arm (Elevated Health clinic)",
+    "country": "United States",
+    "priceNumber": 512.78
+  },
+  {
+    "competitor": "Sporlastic",
+    "part": "wrist",
+    "price": "144,57",
+    "type": "patient",
+    "product": "Sporlastic Manu-Cast Organic, wrist",
+    "country": "United States",
+    "priceNumber": 144.57
+  },
+  {
+    "competitor": "Spentys",
+    "part": "wrist",
+    "price": "256,97",
+    "type": "clinic",
+    "product": "wrist-hand orthosis",
+    "country": "United States",
+    "priceNumber": 256.97
+  },
+  {
+    "competitor": "ActivArmor",
+    "part": "wrist",
+    "price": "653,61",
+    "type": "clinic",
+    "product": "wrist-hand cast",
+    "country": "United States",
+    "priceNumber": 653.61
+  },
+  {
+    "competitor": "ActivArmor",
+    "part": "ankle",
+    "price": "1 670,33",
+    "type": "clinic",
+    "product": "ankle-foot cast (non-weight-bearing)",
+    "country": "United States",
+    "priceNumber": 1670.33
+  },
+  {
+    "competitor": "ActivArmor",
+    "part": "ankle",
+    "price": "2 490,72",
+    "type": "clinic",
+    "product": "ankle-foot walking boot (weight-bearing)",
+    "country": "United States",
+    "priceNumber": 2490.72
+  },
+  {
+    "competitor": "Spentys",
+    "part": "ankle",
+    "price": "321,23",
+    "type": "clinic",
+    "product": "ankle-foot walking boot (weight-bearing)",
+    "country": "United States",
+    "priceNumber": 321.23
+  }
+];
