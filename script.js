@@ -41,6 +41,29 @@ document.getElementById("statFractures").textContent = formatNumber(totalForearm
 document.getElementById("statPrices").textContent = countriesWithPrices;
 
 // =====================================================
+//  GCC: wrist market size (fractures per year)
+// =====================================================
+let gccNames = ["Bahrain", "Kuwait", "Oman", "Qatar", "Saudi Arabia", "United Arab Emirates"];
+
+function showGcc() {
+  let gcc = countries
+    .filter(function(c) { return gccNames.includes(c.country); })
+    .sort(function(a, b) { return b.fractures.wrist - a.fractures.wrist; });
+  let total = gcc.reduce(function(sum, c) { return sum + (c.fractures.wrist || 0); }, 0);
+
+  let html = "<table><tr><th>Country</th><th>Wrist fractures / year</th><th>Share of GCC</th></tr>";
+  gcc.forEach(function(c) {
+    html = html + "<tr><td><strong>" + c.country + "</strong></td>" +
+      "<td>" + formatNumber(c.fractures.wrist) + "</td>" +
+      "<td>" + (c.fractures.wrist / total * 100).toFixed(1) + "%</td></tr>";
+  });
+  html = html + "<tr><td><strong>Total GCC</strong></td><td><strong>" + formatNumber(total) +
+    "</strong></td><td><strong>100%</strong></td></tr></table>";
+  document.getElementById("gccTable").innerHTML = html;
+}
+showGcc();
+
+// =====================================================
 //  TABLE with 3 tabs: fractures, prices, billing codes
 // =====================================================
 let tableHead = document.getElementById("tableHead");
@@ -257,6 +280,7 @@ function pinPoint(shape) {
 
 // Tiny countries that are too small for the simple map: we place their pin by hand
 let extraPins = [
+  { name: "Bahrain", lonLat: [50.55, 26.07] },
   { name: "Hong Kong", lonLat: [114.17, 22.32] },
   { name: "Malta", lonLat: [14.45, 35.9] }
 ];
