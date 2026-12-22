@@ -37,7 +37,7 @@ const countries = [
 {"country": "Switzerland", "prices": {"wrist": "Patient: S$166,15 (Sporlastic)", "elbow": null, "forearm": null, "ankle": null}, "codes": {"wrist": null, "elbow": null, "forearm": null, "ankle": null}, "fractures": {"wrist": 30531, "forearm": 40708, "elbow": 2540, "ankle": 8157}},
 {"country": "Turkey", "prices": {"wrist": null, "elbow": null, "forearm": null, "ankle": null}, "codes": {"wrist": "S$7,01 · OP1143 (SGK)", "elbow": "S$12,37 · OP1150 (SGK)", "forearm": "S$7,01 · OP1143 (SGK)", "ankle": null}, "fractures": {"wrist": 318291, "forearm": 424388, "elbow": 16938, "ankle": 39292}},
 {"country": "Ukraine", "prices": {"wrist": "Patient: S$106,69 (Sporlastic)", "elbow": null, "forearm": null, "ankle": null}, "codes": {"wrist": "S$98,81 · 06 06 12 (MSP)", "elbow": "S$62,24 · 06 06 15 (MSP)", "forearm": "S$63,67 · 06 06 20 (MSP)", "ankle": "S$109,65 · 06 12 06 (MSP)"}, "fractures": {"wrist": 266948, "forearm": 355930, "elbow": null, "ankle": 26255}},
-{"country": "United Arab Emirates", "prices": {"wrist": null, "elbow": null, "forearm": "Patient: S$347,23 (Enovis Exos)", "ankle": null}, "codes": {"wrist": null, "elbow": null, "forearm": null, "ankle": null}, "fractures": {"wrist": 38814, "forearm": 51751, "elbow": 975, "ankle": 4936}},
+{"country": "United Arab Emirates", "prices": {"wrist": "Sample: S$32,13 (OrthoHeal FlexiOH)", "elbow": "Distributor: S$67,15 (OPENCAST) · Sample: S$47,55 (OrthoHeal FlexiOH)", "forearm": "Distributor: S$41,96 (OPENCAST) · Patient: S$347,23 (Enovis Exos) · Sample: S$32,13 (OrthoHeal FlexiOH)", "ankle": "Distributor: S$69,07 (OPENCAST) · Sample: S$57,83 (OrthoHeal FlexiOH)"}, "codes": {"wrist": null, "elbow": null, "forearm": null, "ankle": null}, "fractures": {"wrist": 38814, "forearm": 51751, "elbow": 975, "ankle": 4936}},
 {"country": "United Kingdom", "prices": {"wrist": null, "elbow": null, "forearm": "Unclear: S$141,24 (CastPrint)", "ankle": "Patient: S$233,05 (CastPrint)"}, "codes": {"wrist": null, "elbow": null, "forearm": null, "ankle": null}, "fractures": {"wrist": 236395, "forearm": 315193, "elbow": 13353, "ankle": 41102}},
 {"country": "United States", "prices": {"wrist": "Clinic: S$256,97 (Spentys) · Patient: S$144,57 (Sporlastic)", "elbow": null, "forearm": "Clinic: S$147,79 (OrthoHeal FlexiOH) · Patient: S$512,78 (Cast21)", "ankle": "Clinic: S$321,23 (Spentys)"}, "codes": {"wrist": "S$609,66 · L3906 (Medicare)", "elbow": "S$1 020,81 · L3763 (Medicare)", "forearm": "S$609,66 · L3906 (Medicare)", "ankle": "S$1 035,01 · L2106 (Medicare)"}, "fractures": {"wrist": 789826, "forearm": 1053101, "elbow": 63962, "ankle": 409148}},
 {"country": "Venezuela", "prices": {"wrist": null, "elbow": null, "forearm": null, "ankle": null}, "codes": {"wrist": null, "elbow": null, "forearm": null, "ankle": null}, "fractures": {"wrist": 106001, "forearm": 141334, "elbow": 6590, "ankle": 13861}}
@@ -485,6 +485,141 @@ const competitorOffers = [
     "product": "short arm fracture brace",
     "country": "United Arab Emirates",
     "priceNumber": 347.23
+  },
+  {
+    "competitor": "OPENCAST",
+    "part": "forearm",
+    "price": "41,96",
+    "type": "distributor",
+    "product": "OPENCAST short arm, size S, 0–299 units (300–999: S$39,00, 1000+: S$36,30)",
+    "country": "United Arab Emirates",
+    "priceNumber": 41.96
+  },
+  {
+    "competitor": "OPENCAST",
+    "part": "forearm",
+    "price": "44,91",
+    "type": "distributor",
+    "product": "OPENCAST short arm, size M, 0–299 units (300–999: S$41,70, 1000+: S$39,13)",
+    "country": "United Arab Emirates",
+    "priceNumber": 44.91
+  },
+  {
+    "competitor": "OPENCAST",
+    "part": "forearm",
+    "price": "53,65",
+    "type": "distributor",
+    "product": "OPENCAST short arm, size L, 0–299 units (300–999: S$50,05, 1000+: S$46,71)",
+    "country": "United Arab Emirates",
+    "priceNumber": 53.65
+  },
+  {
+    "competitor": "OPENCAST",
+    "part": "elbow",
+    "price": "67,15",
+    "type": "distributor",
+    "product": "OPENCAST long arm (forearm + elbow), size S, 0–299 units (300–999: S$62,39, 1000+: S$58,41)",
+    "country": "United Arab Emirates",
+    "priceNumber": 67.15
+  },
+  {
+    "competitor": "OPENCAST",
+    "part": "elbow",
+    "price": "74,09",
+    "type": "distributor",
+    "product": "OPENCAST long arm (forearm + elbow), size M, 0–299 units (300–999: S$68,82, 1000+: S$64,45)",
+    "country": "United Arab Emirates",
+    "priceNumber": 74.09
+  },
+  {
+    "competitor": "OPENCAST",
+    "part": "elbow",
+    "price": "84,75",
+    "type": "distributor",
+    "product": "OPENCAST long arm (forearm + elbow), size L, 0–299 units (300–999: S$76,53, 1000+: S$71,39)",
+    "country": "United Arab Emirates",
+    "priceNumber": 84.75
+  },
+  {
+    "competitor": "OPENCAST",
+    "part": "ankle",
+    "price": "69,07",
+    "type": "distributor",
+    "product": "OPENCAST short leg, size S, 0–299 units (300–999: S$64,19, 1000+: S$60,08)",
+    "country": "United Arab Emirates",
+    "priceNumber": 69.07
+  },
+  {
+    "competitor": "OPENCAST",
+    "part": "ankle",
+    "price": "75,50",
+    "type": "distributor",
+    "product": "OPENCAST short leg, size M, 0–299 units (300–999: S$70,23, 1000+: S$65,73)",
+    "country": "United Arab Emirates",
+    "priceNumber": 75.5
+  },
+  {
+    "competitor": "OPENCAST",
+    "part": "ankle",
+    "price": "83,47",
+    "type": "distributor",
+    "product": "OPENCAST short leg, size L, 0–299 units (300–999: S$77,43, 1000+: S$72,67)",
+    "country": "United Arab Emirates",
+    "priceNumber": 83.47
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "forearm",
+    "price": "32,13",
+    "type": "sample",
+    "product": "short arm, all sizes (sample price, ex-works India)",
+    "country": "United Arab Emirates",
+    "priceNumber": 32.13
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "wrist",
+    "price": "32,13",
+    "type": "sample",
+    "product": "radial gutter, ulnar gutter or long thumb spica, all sizes (sample price, ex-works India)",
+    "country": "United Arab Emirates",
+    "priceNumber": 32.13
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "elbow",
+    "price": "47,55",
+    "type": "sample",
+    "product": "full arm, sizes 2XS to S (sample price, ex-works India)",
+    "country": "United Arab Emirates",
+    "priceNumber": 47.55
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "elbow",
+    "price": "56,54",
+    "type": "sample",
+    "product": "full arm, sizes M to L (sample price, ex-works India)",
+    "country": "United Arab Emirates",
+    "priceNumber": 56.54
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "ankle",
+    "price": "57,83",
+    "type": "sample",
+    "product": "short leg, sizes 2XS to M (sample price, ex-works India)",
+    "country": "United Arab Emirates",
+    "priceNumber": 57.83
+  },
+  {
+    "competitor": "OrthoHeal FlexiOH",
+    "part": "ankle",
+    "price": "64,25",
+    "type": "sample",
+    "product": "short leg, sizes L to XL (sample price, ex-works India)",
+    "country": "United Arab Emirates",
+    "priceNumber": 64.25
   },
   {
     "competitor": "CastPrint",

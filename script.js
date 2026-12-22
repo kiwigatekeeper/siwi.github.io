@@ -438,6 +438,8 @@ let currentCompetitor = null;
 let typeNames = {
   clinic: "🏥 Clinic price",
   patient: "🛒 Retail price",
+  distributor: "🚚 Distributor price",
+  sample: "🧪 Sample price",
   unclear: "❓ Unclear"
 };
 
@@ -511,7 +513,7 @@ function showCompetitorTable() {
 
   if (offers.length === 0) {
     competitorDetails.innerHTML = "<p class='competitor-summary'><strong>" + name +
-      "</strong> has no " + (type === "clinic" ? "clinic" : "retail") + " prices in our research.</p>";
+      "</strong> has no " + (type === "patient" ? "retail" : type) + " prices in our research.</p>";
     return;
   }
 
@@ -519,7 +521,9 @@ function showCompetitorTable() {
   offers.forEach(function(o) {
     if (!places.includes(o.country)) places.push(o.country);
   });
-  let cheapest = offers.reduce(function(min, o) {
+  // sample prices are symbolic, so they only count as "cheapest" if there is nothing else
+  let realOffers = offers.filter(function(o) { return o.type !== "sample"; });
+  let cheapest = (realOffers.length > 0 ? realOffers : offers).reduce(function(min, o) {
     return o.priceNumber < min.priceNumber ? o : min;
   });
 
@@ -529,7 +533,7 @@ function showCompetitorTable() {
     " · cheapest: <span class='price-tag'>S$" + cheapest.price + "</span> " +
     typeBadge(cheapest.type) + " in " + cheapest.country + "</p>";
 
-  html = html + "<div class='table-box'><table><tr><th>#</th><th>Country</th><th>Body part</th><th>Product</th><th>Price (SGD)</th><th>Clinic or retail?</th></tr>";
+  html = html + "<div class='table-box'><table><tr><th>#</th><th>Country</th><th>Body part</th><th>Product</th><th>Price (SGD)</th><th>Price type</th></tr>";
   offers.forEach(function(o, i) {
     html = html + "<tr>" +
       "<td>" + (i + 1) + "</td>" +
@@ -541,7 +545,7 @@ function showCompetitorTable() {
       "</tr>";
   });
   html = html + "</table></div>";
-  html = html + "<p class='hint'>🏥 Clinic price = what a clinic or hospital pays · 🛒 Retail price = what a patient pays</p>";
+  html = html + "<p class='hint'>🏥 Clinic price = what a clinic or hospital pays · 🛒 Retail price = what a patient pays · 🚚 Distributor price = supplier's price list, before the distributor's margin · 🧪 Sample price = symbolic price for samples, not a market price</p>";
   competitorDetails.innerHTML = html;
 }
 
