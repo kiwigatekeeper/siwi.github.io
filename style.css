@@ -343,7 +343,7 @@ tbody tr:hover {
 .badge.patient { background: #ffd6e8; }
 .badge.unclear { background: #eeeeee; }
 .badge.distributor { background: #d8f5d0; }
-.badge.sample { background: #fff0b8; }
+
 
 .competitor-summary {
   font-size: 17px;

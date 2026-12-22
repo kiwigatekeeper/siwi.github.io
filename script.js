@@ -440,7 +440,6 @@ let typeNames = {
   clinic: "🏥 Clinic price",
   patient: "🛒 Retail price",
   distributor: "🚚 Distributor price",
-  sample: "🧪 Sample price",
   unclear: "❓ Unclear"
 };
 
@@ -522,9 +521,7 @@ function showCompetitorTable() {
   offers.forEach(function(o) {
     if (!places.includes(o.country)) places.push(o.country);
   });
-  // sample prices are symbolic, so they only count as "cheapest" if there is nothing else
-  let realOffers = offers.filter(function(o) { return o.type !== "sample"; });
-  let cheapest = (realOffers.length > 0 ? realOffers : offers).reduce(function(min, o) {
+  let cheapest = offers.reduce(function(min, o) {
     return o.priceNumber < min.priceNumber ? o : min;
   });
 
@@ -546,7 +543,6 @@ function showCompetitorTable() {
       "</tr>";
   });
   html = html + "</table></div>";
-  html = html + "<p class='hint'>🏥 Clinic price = what a clinic or hospital pays · 🛒 Retail price = what a patient pays · 🚚 Distributor price = supplier's price list, before the distributor's margin · 🧪 Sample price = symbolic price for samples, not a market price</p>";
   competitorDetails.innerHTML = html;
 }
 
