@@ -573,8 +573,162 @@ showAllButton.addEventListener("click", function() {
   highlightOnMap([]);
 });
 
+// =====================================================
+//  LEFT MENU: a route with one stop per part of the page
+//  The orange dot travels along the trail as you scroll
+// =====================================================
+function setupMenu() {
+  let menu = document.getElementById("menu");
+  let links = Array.from(menu.querySelectorAll("a"));
+  let route = d3.select("#menuRoute");
+  let button = document.getElementById("menuButton");
+  let calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  let halo = route.append("path").attr("class", "trail-halo");
+  let trail = route.append("path").attr("class", "trail");
+  let traveller = null;
+  let stopLengths = [];   // how far along the trail each stop is
+  let here = 0;           // the stop we are at
+  let position = 0;       // where the dot is now, along the trail
+  let moving = false;
+  let clicked = false;    // true while the page scrolls to a clicked stop
+
+  // 1. Draw the trail through the middle of every link, left-right-left
+  function drawRoute() {
+    let points = links.map(function(link, i) {
+      return [i % 2 === 0 ? 21 : 34, link.offsetTop + link.offsetHeight / 2];
+    });
+    route.attr("height", points[points.length - 1][1] + 20);
+
+    let line = d3.line().curve(d3.curveMonotoneY)(points);
+    halo.attr("d", line);
+    trail.attr("d", line);
+    route.selectAll(".stop").data(points).join("circle")
+      .attr("class", "stop").attr("r", 6)
+      .attr("cx", function(p) { return p[0]; })
+      .attr("cy", function(p) { return p[1]; });
+    if (!traveller) traveller = route.append("circle").attr("class", "traveller").attr("r", 8.5);
+    traveller.raise();
+
+    // find each stop on the trail (the trail always goes down, so we can halve and halve)
+    let path = trail.node();
+    stopLengths = points.map(function(p) {
+      let low = 0, high = path.getTotalLength();
+      for (let i = 0; i < 20; i++) {
+        let middle = (low + high) / 2;
+        if (path.getPointAtLength(middle).y < p[1]) low = middle; else high = middle;
+      }
+      return low;
+    });
+    position = stopLengths[here];
+    placeTraveller();
+  }
+
+  function placeTraveller() {
+    let point = trail.node().getPointAtLength(position);
+    traveller.attr("cx", point.x).attr("cy", point.y);
+  }
+
+  // 2. Move the dot a bit closer to its stop on every frame
+  function travel() {
+    let distance = stopLengths[here] - position;
+    if (Math.abs(distance) < 0.3 || calm.matches) {
+      position = stopLengths[here];
+      moving = false;
+    } else {
+      position = position + distance * 0.13;
+      requestAnimationFrame(travel);
+    }
+    placeTraveller();
+  }
+
+  function goTo(index) {
+    links.forEach(function(link, i) {
+      link.classList.toggle("here", i === index);
+      if (i === index) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    });
+    here = index;
+    if (!moving) {
+      moving = true;
+      requestAnimationFrame(travel);
+    }
+  }
+
+  // 3. Which part of the page are we looking at?
+  function findStop() {
+    let openTab = document.querySelector(".tab.active").dataset.mode;
+    let atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    let found = 0;
+    links.forEach(function(link, i) {
+      if (link.dataset.mode && link.dataset.mode !== openTab) return;
+      let section = document.querySelector(link.getAttribute("href"));
+      if (atBottom || section.getBoundingClientRect().top < window.innerHeight * 0.4) found = i;
+    });
+    return found;
+  }
+
+  function update() {
+    if (clicked) return;
+    let found = findStop();
+    if (found !== here) goTo(found);
+  }
+
+  let waiting = null;
+  window.addEventListener("scroll", function() {
+    update();
+    clearTimeout(waiting);
+    waiting = setTimeout(function() { clicked = false; }, 150);   // the page stopped scrolling
+  }, { passive: true });
+
+  // 4. Clicks: go to that part (and open the right tab of the table)
+  links.forEach(function(link, i) {
+    link.addEventListener("click", function() {
+      if (link.dataset.mode) {
+        document.querySelector(".tab[data-mode='" + link.dataset.mode + "']").click();
+      }
+      clicked = true;
+      clearTimeout(waiting);
+      waiting = setTimeout(function() { clicked = false; }, 300);
+      goTo(i);
+      openMenu(false);
+    });
+  });
+
+  document.querySelectorAll(".tab").forEach(function(tab) {
+    tab.addEventListener("click", update);
+  });
+
+  // 5. Phones and tablets: open and close
+  function openMenu(open) {
+    let wasOpen = document.body.classList.contains("menu-open");
+    if (open === wasOpen) return;
+    document.body.classList.toggle("menu-open", open);
+    button.setAttribute("aria-expanded", open);
+    button.textContent = open ? "✕ Close" : "☰ Menu";
+  }
+
+  button.addEventListener("click", function() {
+    openMenu(!document.body.classList.contains("menu-open"));
+  });
+  document.getElementById("menuShade").addEventListener("click", function() { openMenu(false); });
+  document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape" && document.body.classList.contains("menu-open")) {
+      openMenu(false);
+      button.focus();
+    }
+  });
+
+  // Draw now, and again when the size or the font changes
+  drawRoute();
+  goTo(findStop());
+  window.addEventListener("resize", function() { drawRoute(); update(); });
+  document.fonts.ready.then(drawRoute);
+}
+
 // ---------- Start ----------
 showTable(currentList);
+setupMenu();
 
 // The chart is drawn like a picture, so we wait until Gotham has loaded first
 document.fonts.load("14px Gotham").then(function() {

@@ -5,11 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Market Opportunity</title>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261229a">
+    <link rel="stylesheet" href="style.css?v=20261229b">
   </head>
   <body>
 
-    <header>
+    <!-- Left menu: a little route across the map, one stop per part of the page -->
+    <button id="menuButton" class="menu-button" aria-expanded="false" aria-controls="menu">☰ Menu</button>
+    <div id="menuShade" class="menu-shade"></div>
+    <nav id="menu" class="menu" aria-label="Page menu">
+      <svg id="menuRoute" class="menu-route" aria-hidden="true"></svg>
+      <a href="#numbers">🌍 Key numbers</a>
+      <a href="#worldMap">🗺️ World map</a>
+      <a href="#competitors">🏷️ Competitors</a>
+      <a href="#top10">🏆 Top 10</a>
+      <a href="#countryTable" data-mode="fractures">📊 Fractures</a>
+      <a href="#countryTable" data-mode="prices">💰 Competitor prices</a>
+      <a href="#countryTable" data-mode="codes">🧾 Billing codes</a>
+    </nav>
+
+    <header id="numbers">
       <div class="logo-sticker">
         <img src="logo.png" alt="Castomize Technologies">
       </div>
@@ -34,7 +48,7 @@
     </div>
 
     <!-- World map -->
-    <div class="card map-card">
+    <div id="worldMap" class="card map-card">
       <div class="card-header">
         <h2>🗺️ Click a country</h2>
         <button id="resetZoom" class="small-button">↺ Reset zoom</button>
@@ -51,7 +65,7 @@
     <div id="tooltip" class="tooltip hidden"></div>
 
     <!-- Competitors -->
-    <div class="card">
+    <div id="competitors" class="card">
       <div class="card-header">
         <h2>🏷️ Competitors</h2>
         <button id="showAllCompetitors" class="small-button hidden">✕ Show all countries</button>
@@ -82,7 +96,7 @@
     <div id="details" class="card details hidden"></div>
 
     <!-- Top 10 chart -->
-    <div class="card">
+    <div id="top10" class="card">
       <div class="card-header">
         <h2>🏆 Top 10 countries</h2>
         <select id="chartPart">
@@ -96,7 +110,7 @@
     </div>
 
     <!-- Table with tabs -->
-    <div class="card">
+    <div id="countryTable" class="card">
       <div class="tabs">
         <button class="tab active" data-mode="fractures">📊 Fractures</button>
         <button class="tab" data-mode="prices">💰 Competitor prices</button>
@@ -115,7 +129,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
     <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
-    <script src="data.js?v=20261229a"></script>
-    <script src="script.js?v=20261229a"></script>
+    <script src="data.js?v=20261229b"></script>
+    <script src="script.js?v=20261229b"></script>
   </body>
 </html>

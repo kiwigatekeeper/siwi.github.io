@@ -401,9 +401,141 @@ tbody tr:hover {
   margin-bottom: 0;
 }
 
+/* ---------- Left menu: a route across the map ---------- */
+.menu {
+  position: fixed;
+  z-index: 5;
+  box-sizing: border-box;
+  width: 246px;
+  padding: 16px 14px 16px 0;
+  background: #3fd0d4;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 6px 6px 0 var(--ink);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The trail, drawn by script.js: pale halo, dashed line, white pins */
+.menu-route {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 56px;
+  pointer-events: none;
+}
+
+.menu-route path { fill: none; stroke-linecap: round; }
+.menu-route .trail-halo { stroke: #c8f7f5; stroke-width: 13; }
+.menu-route .trail { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 1 7; }
+.menu-route .stop { fill: white; stroke: var(--ink); stroke-width: 2.5; }
+.menu-route .traveller { fill: var(--red); stroke: var(--ink); stroke-width: 3; }
+
+.menu a {
+  display: block;
+  margin: 0 0 6px 52px;
+  padding: 9px 8px;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  color: var(--ink);
+  font-family: 'Fredoka', 'Gotham', sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+              background-color 0.25s, border-color 0.25s, box-shadow 0.25s;
+}
+
+.menu a:last-child { margin-bottom: 0; }
+.menu a:hover { transform: translateX(4px); }
+
+/* The stop you are at becomes a sticker, tilted like the logo */
+.menu a.here {
+  background: var(--yellow);
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: rotate(-2deg);
+}
+
+.menu a:focus-visible,
+.menu-button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+#numbers, #worldMap, #competitors, #top10, #countryTable {
+  scroll-margin-top: 24px;
+}
+
+/* Big screens: the menu stays on the left, the page moves over to make room */
+@media (min-width: 1024px) {
+  :root { --menu-left: max(24px, calc((100vw - 1430px) / 2)); }
+  .menu {
+    left: var(--menu-left);
+    top: 30px;
+    max-height: calc(100vh - 60px);
+  }
+  body { margin-left: calc(var(--menu-left) + 246px); }
+  .menu-button, .menu-shade { display: none; }
+}
+
+/* Tablets and phones: the menu slides in from the left */
+@media (max-width: 1023px) {
+  body { padding-bottom: 90px; }
+  .menu {
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 21;
+    width: 280px;
+    padding-top: 28px;
+    padding-bottom: 90px;
+    border-width: 0 3px 0 0;
+    border-radius: 0 20px 20px 0;
+    transform: translateX(-110%);
+    visibility: hidden;
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.45s;
+  }
+  .menu a { font-size: 17px; padding: 11px 10px; }
+  .menu-button {
+    position: fixed;
+    left: 15px;
+    bottom: 15px;
+    z-index: 22;
+    background: var(--yellow);
+    padding: 11px 16px;
+  }
+  .menu-shade {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(34, 34, 34, 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .menu-open .menu { transform: none; visibility: visible; transition-delay: 0s; }
+  .menu-open .menu-shade { opacity: 1; pointer-events: auto; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu, .menu a, .menu-shade { transition: none !important; }
+}
+
+@media print {
+  .menu, .menu-button, .menu-shade { display: none; }
+  body { margin-left: auto; }
+}
+
 /* ---------- Phones ---------- */
 @media (max-width: 600px) {
-  body { padding: 15px; }
+  body { padding: 15px 15px 90px; }
   h1 { font-size: 30px; }
   .logo-sticker img { height: 30px; }
   .number { font-size: 30px; }
