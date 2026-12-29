@@ -1,20 +1,18 @@
 // =====================================================
 //  CASTOMIZE PRICES
-//  Read them, or switch on "Edit" to add, change and delete lines.
-//  They are saved in this browser only: nothing is sent to the website.
-//  Needs: data.js and script.js (partNames, bodyParts, typeBadge)
+//  One card per country. The search bar finds a card, or adds any country in the world.
+//  Prices are saved in this browser only: nothing is sent to the website.
+//  Needs: data.js, world.js and script.js (partNames, bodyParts, typeBadge)
 // =====================================================
 
 let priceKey = "castomize-prices";      // the name of our "drawer" in the browser
-let customerNames = { clinic: "Clinic", distributor: "Distributor", patient: "Patient" };
+let flagFolder = "https://cdn.jsdelivr.net/npm/circle-flags@2.8.3/flags/";
 
-let priceLines = readSavedPrices();     // the saved lines
-let draftLines = null;                  // a copy we work on while Edit is on
-
+let section = document.getElementById("ourPrices");
 let editSwitch = document.getElementById("editSwitch");
-let editBar = document.getElementById("editBar");
 let priceList = document.getElementById("priceList");
 let priceSearch = document.getElementById("priceSearch");
+let picker = document.getElementById("countryPicker");
 let priceMessage = document.getElementById("priceMessage");
 let priceFile = document.getElementById("priceFile");
 let compareBox = document.getElementById("compareBox");
@@ -48,81 +46,99 @@ function readPrice(text) {
   return Number(clean.slice(0, last).replace(/[.,]/g, "") + "." + decimals);
 }
 
-function today() {
-  return new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
-
+// The message that slides in at the top of the screen. Problems stay until the next message.
+let messageTimer;
 function say(text, isProblem) {
+  clearTimeout(messageTimer);
   priceMessage.textContent = text;
   priceMessage.classList.toggle("problem", Boolean(isProblem));
+  priceMessage.classList.toggle("show", text !== "");
+  if (!isProblem) messageTimer = setTimeout(function() { priceMessage.classList.remove("show"); }, 5000);
 }
 
-// ---------- Compare with competitors ----------
-
-// The lowest price the rest of the site shows for this country, body part and price type.
-// Prices below it were set aside in the research (too old, or not a real cast).
-function lowestShown(offer) {
-  let country = countries.find(function(c) { return c.country === offer.country; });
-  let texts = country && country.prices[offer.part] ? country.prices[offer.part].split(" · ") : [];
-  let text = texts.find(function(t) { return t.toLowerCase().startsWith(offer.type + ":"); });
-  return text ? readPrice(text.split("S$")[1].split("(")[0]) : 0;
+// Small movements, except for people who asked their computer for less motion
+let calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+let bounce = "cubic-bezier(0.34, 1.4, 0.64, 1)";
+function animate(element, steps, time) {
+  if (!calm.matches) return element.animate(steps, { duration: time, easing: bounce });
 }
 
-// One row for each competitor and price type in this country, with its lowest price for each body part
-function competitorRows(line) {
-  let rows = {};
-  competitorOffers.forEach(function(offer) {
-    if (offer.country !== line.country || offer.priceNumber < lowestShown(offer)) return;
-    let id = offer.competitor + "/" + offer.type;
-    if (!rows[id]) rows[id] = { name: offer.competitor, type: offer.type };
-    let best = rows[id][offer.part];
-    if (!best || offer.priceNumber < best.priceNumber) rows[id][offer.part] = offer;
-  });
-  // same price type as ours first, then by name
-  return Object.values(rows).sort(function(a, b) {
-    return (b.type === line.customer) - (a.type === line.customer) || a.name.localeCompare(b.name);
-  });
+// ---------- Every country in the world ----------
+
+// Côte d'Ivoire becomes cote d ivoire: no capitals, no accents
+function plain(text) {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
-// "12% above Castomize", in green, red or grey
-function gapText(offer, line) {
-  let gap = Math.round((offer.priceNumber / line[offer.part] - 1) * 100);
-  let text = gap === 0 ? "Same as Castomize" : Math.abs(gap) + "% " + (gap > 0 ? "above" : "below") + " Castomize";
-  let color = offer.type !== line.customer || gap === 0 ? "other" : gap > 0 ? "above" : "below";
-  return make("span", "gap " + color, text);
+// Each country answers to its name, its short names, and its English and French official names
+let languages = ["en", "fr"].map(function(language) { return new Intl.DisplayNames([language], { type: "region" }); });
+let world = worldCountries.map(function(entry) {
+  let names = [entry[1]].concat(otherNames[entry[0]] || [], languages.map(function(l) { return l.of(entry[0].toUpperCase()); }));
+  return { code: entry[0], name: entry[1], names: names.map(plain) };
+});
+
+function findCountry(text) {
+  return world.find(function(c) { return c.names.includes(plain(text)); });
 }
 
-function addCompetitors(body, line) {
-  let rivals = competitorRows(line);
-  if (rivals.length === 0) {
-    let cell = body.appendChild(make("tr", "rival-row")).appendChild(make("td", "none", "No competitor price found in " + line.country + " yet."));
-    cell.colSpan = 6;
-    return;
+// 0 = exactly this name, 1 = starts with the text, 2 = one of its words does,
+// 3 = contains it, 4 = a letter is missing, 9 = no. The name we show beats the other names by half a point.
+function matchLevel(country, text) {
+  let missing = new RegExp("^" + text.split("").join(".*"), "u");
+  return Math.min.apply(null, country.names.map(function(name, i) {
+    let half = i === 0 ? 0 : 0.5;
+    if (name === text) return half;
+    if (name.startsWith(text)) return 1 + half;
+    if (name.includes(" " + text)) return 2 + half;
+    if (name.includes(text)) return 3 + half;
+    return text.length > 3 && missing.test(name) ? 4 + half : 9;
+  }));
+}
+
+function searchWorld(text) {
+  let typed = plain(text);
+  if (!typed) return world;
+  let found = world.map(function(c) { return { country: c, level: matchLevel(c, typed) }; });
+  let best = Math.min.apply(null, found.map(function(f) { return f.level; }));
+  return found
+    .filter(function(f) { return f.level < 9 && (f.level < 4 || best >= 4); })
+    .sort(function(a, b) { return a.level - b.level; })      // same level: stays in A to Z order
+    .map(function(f) { return f.country; });
+}
+
+// A round flag. If the picture cannot load, the first two letters stay visible.
+function flag(countryName) {
+  let country = findCountry(countryName);
+  let circle = make("span", "flag", countryName.slice(0, 2).toUpperCase());
+  circle.setAttribute("aria-hidden", "true");
+  if (country) {
+    let image = circle.appendChild(make("img"));
+    image.loading = "lazy";
+    image.alt = "";
+    image.onerror = function() { image.remove(); };
+    image.src = flagFolder + country.code + ".svg";
   }
-  rivals.forEach(function(rival) {
-    let row = body.appendChild(make("tr", "rival-row"));
-    let name = row.appendChild(make("td", "rival-name"));
-    name.appendChild(make("span", "who", rival.name));
-    name.insertAdjacentHTML("beforeend", typeBadge(rival.type));
-    let products = [];
-    bodyParts.forEach(function(part) {
-      let offer = rival[part];
-      let cell = row.appendChild(make("td", offer ? "" : "no-price"));
-      cell.dataset.label = partNames[part];
-      if (!offer) return cell.appendChild(make("span", "empty", "–"));
-      cell.appendChild(make("span", "rival-price", formatPrice(offer.priceNumber)));
-      if (line[part]) cell.appendChild(gapText(offer, line));
-      if (!products.includes(offer.product)) products.push(offer.product);
-    });
-    row.appendChild(make("td", "products", products.join(" / ")));
-  });
+  return circle;
 }
 
 // ---------- The browser's memory ----------
+
+// Older lines had a customer and a date. We only keep the prices and the note.
+// If a country had two lines, the note says which one is which.
+function cleanLines(lines) {
+  return lines.map(function(line) {
+    let twice = lines.filter(function(other) { return other.country === line.country; }).length > 1;
+    let clean = { country: line.country, note: line.note || "" };
+    if (twice && line.customer) clean.note = (clean.note + " (" + line.customer + " price)").trim();
+    bodyParts.forEach(function(part) { clean[part] = line[part] === undefined ? null : line[part]; });
+    return clean;
+  });
+}
+
 function readSavedPrices() {
   try {
     let saved = JSON.parse(localStorage.getItem(priceKey));
-    return Array.isArray(saved) ? saved : [];
+    return Array.isArray(saved) ? cleanLines(saved) : [];
   } catch (error) {
     return [];
   }
@@ -137,242 +153,350 @@ function writeSavedPrices(lines) {
   }
 }
 
-// ---------- Show the prices ----------
-function matchesSearch(line) {
-  return line.country.toLowerCase().includes(priceSearch.value.trim().toLowerCase());
+let priceLines = readSavedPrices();     // the saved prices
+let draftLines = null;                  // a copy we work on while Edit is on
+
+// ---------- Compare with competitors ----------
+
+// The lowest price the rest of the site shows for this country, body part and price type.
+// Prices below it were set aside in the research (too old, or not a real cast).
+function lowestShown(offer) {
+  let country = countries.find(function(c) { return c.country === offer.country; });
+  let texts = country && country.prices[offer.part] ? country.prices[offer.part].split(" · ") : [];
+  let text = texts.find(function(t) { return t.toLowerCase().startsWith(offer.type + ":"); });
+  return text ? readPrice(text.split("S$")[1].split("(")[0]) : 0;
 }
 
-function showPrices() {
-  priceList.innerHTML = "";
-  if (draftLines) showEditLines(); else showPriceTable();
-  document.getElementById("backupPrices").disabled = priceLines.length === 0;
-  // comparing is for reading, so the tick box goes away while editing
-  document.getElementById("compareTick").classList.toggle("hidden", Boolean(draftLines));
-  document.getElementById("compareHelp").classList.toggle("hidden", !compareBox.checked || Boolean(draftLines) || priceLines.length === 0);
+// One row for each competitor and price type in this country, with its lowest price for each body part
+function competitorsIn(countryName) {
+  let rows = {};
+  competitorOffers.forEach(function(offer) {
+    if (offer.country !== countryName || offer.priceNumber < lowestShown(offer)) return;
+    let id = offer.competitor + "/" + offer.type;
+    if (!rows[id]) rows[id] = { name: offer.competitor, type: offer.type };
+    let best = rows[id][offer.part];
+    if (!best || offer.priceNumber < best.priceNumber) rows[id][offer.part] = offer;
+  });
+  return Object.values(rows).sort(function(a, b) { return a.name.localeCompare(b.name); });
 }
 
-function showPriceTable() {
-  let lines = priceLines.filter(matchesSearch).sort(function(a, b) {
-    return a.country.localeCompare(b.country) || a.customer.localeCompare(b.customer);
-  });
-  if (lines.length === 0) {
-    priceList.appendChild(make("p", "empty-box", priceLines.length === 0
-      ? "No Castomize price yet. Switch on Edit to add the first one."
-      : "No Castomize price for this country yet. Switch on Edit to add one."));
-    return;
-  }
+// "12% more" in green, "9% less" in red
+function gapText(theirs, ours) {
+  let gap = Math.round((theirs / ours - 1) * 100);
+  if (gap === 0) return make("span", "gap", "same price");
+  return make("span", "gap " + (gap > 0 ? "above" : "below"), Math.abs(gap) + "% " + (gap > 0 ? "more" : "less"));
+}
 
-  let box = make("div", "table-box price-table");
-  let table = box.appendChild(make("table"));
-  let head = table.appendChild(make("thead")).appendChild(make("tr"));
-  ["Country"].concat(bodyParts.map(function(p) { return partNames[p]; }), "Note").forEach(function(title) {
-    head.appendChild(make("th", "", title));
-  });
-
-  let body = table.appendChild(make("tbody"));
-  lines.forEach(function(line) {
-    let row = body.appendChild(make("tr"));
-    let name = row.appendChild(make("td"));
-    name.appendChild(make("strong", "who", line.country));
-    name.insertAdjacentHTML("beforeend", typeBadge(line.customer));
-    name.appendChild(make("span", "updated", line.updated));
-
+function showRivals(box, line) {
+  box.innerHTML = "";
+  let rivals = competitorsIn(line.country);
+  if (rivals.length === 0) box.appendChild(make("p", "no-rival", "No competitor price found in " + line.country + " yet."));
+  rivals.forEach(function(rival) {
+    let row = box.appendChild(make("div", "rival"));
+    let title = row.appendChild(make("p", "rival-name", rival.name + " "));
+    title.insertAdjacentHTML("beforeend", typeBadge(rival.type));
+    let grid = row.appendChild(make("div", "slots"));
+    let products = [];
     bodyParts.forEach(function(part) {
-      let cell = row.appendChild(make("td"));
+      let offer = rival[part];
+      let cell = grid.appendChild(make("div", offer ? "rival-slot" : "rival-slot none"));
       cell.dataset.label = partNames[part];
-      if (line[part] === null) {
-        cell.appendChild(make("span", "empty", "–"));
-        return;
-      }
-      cell.appendChild(make("span", "price-tag", formatPrice(line[part])));
+      if (!offer) return cell.appendChild(make("span", "empty", "–"));
+      cell.appendChild(make("span", "rival-price", formatPrice(offer.priceNumber)));
+      let ours = readPrice(line[part]);
+      if (ours) cell.appendChild(gapText(offer.priceNumber, ours));
+      let product = offer.product.split(" (")[0];
+      if (!products.includes(product)) products.push(product);
     });
-    row.appendChild(make("td", "note", line.note));
-    if (compareBox.checked) addCompetitors(body, line);
+    row.appendChild(make("p", "rival-products", products.join(" + ")));
   });
-  priceList.appendChild(box);
 }
 
-// ---------- Edit the prices ----------
-function field(label, className, input) {
-  let box = make("label", className, label);
-  box.appendChild(input);
-  return box;
-}
+// ---------- The cards ----------
+function makeCard(line) {
+  let card = make("article", "price-card");
+  card.dataset.country = line.country;
+  line.card = card;
 
-function textInput(line, key) {
-  let input = make("input");
-  input.type = "text";
-  input.value = line[key];
-  input.dataset.key = key;
-  input.addEventListener("input", function() {
-    line[key] = input.value;
-    input.classList.remove("wrong");
+  let top = card.appendChild(make("div", "price-card-top"));
+  top.appendChild(flag(line.country));
+  top.appendChild(make("h3", "", line.country));
+  let remove = top.appendChild(make("button", "remove", "✕"));
+  remove.setAttribute("aria-label", "Remove " + line.country);
+  remove.addEventListener("click", function() { removeLine(line); });
+
+  let rivals = make("div", "rivals");
+  let slots = card.appendChild(make("div", "slots"));
+  bodyParts.forEach(function(part) {
+    let slot = slots.appendChild(make("label", "slot", partNames[part]));
+    let input = slot.appendChild(make("input"));
+    input.type = "text";
+    input.inputMode = "decimal";
+    input.dataset.key = part;
+    input.value = line[part];
+    slot.classList.toggle("filled", input.value !== "");
+    input.addEventListener("input", function() {
+      line[part] = input.value;
+      slot.classList.toggle("filled", input.value.trim() !== "");
+      slot.classList.remove("wrong");
+      if (priceMessage.classList.contains("problem")) priceMessage.classList.remove("show");
+      showRivals(rivals, line);          // the comparison follows while you type
+    });
+    // show how the price was understood, as soon as you leave the box
+    input.addEventListener("blur", function() {
+      let price = readPrice(input.value);
+      slot.classList.toggle("wrong", Number.isNaN(price));
+      if (price) input.value = line[part] = formatPrice(price);
+    });
+    input.addEventListener("keydown", function(event) {
+      if (event.key === "Enter" && draftLines) savePrices();
+    });
   });
-  return input;
+
+  // the note: a text to read, or a box to write in
+  if (line.note) card.appendChild(fold("when-reading", make("p", "note", line.note)));
+  let note = make("textarea", "note-box");
+  note.rows = 2;
+  note.placeholder = "Note (optional): local price, discount, contract...";
+  note.setAttribute("aria-label", "Note for " + line.country);
+  note.value = line.note;
+  note.addEventListener("input", function() { line.note = note.value; });
+  card.appendChild(fold("when-editing", note));
+
+  showRivals(rivals, line);
+  card.appendChild(fold("when-comparing", rivals));
+  return card;
 }
 
-function showEditLines() {
-  let shown = draftLines.filter(function(line) { return line.isNew || matchesSearch(line); });
-  if (shown.length === 0) {
-    priceList.appendChild(make("p", "empty-box", "No line here. Click “Add a line” to create one."));
+// A part that opens and closes smoothly (see .fold in style.css)
+function fold(when, content) {
+  let outside = make("div", "fold " + when);
+  outside.appendChild(make("div")).appendChild(content);
+  return outside;
+}
+
+// Draws the cards again. Cards that were already there slide to their new place, new ones pop in.
+function showCards() {
+  let before = {};
+  priceList.querySelectorAll(".price-card").forEach(function(card) {
+    before[card.dataset.country] = card.getBoundingClientRect();
+  });
+  let isFirstTime = priceList.children.length === 0;
+
+  priceList.innerHTML = "";
+  let lines = draftLines || priceLines.map(toDraft);
+  lines.forEach(function(line) { priceList.appendChild(makeCard(line)); });
+  if (lines.length === 0) {
+    priceList.appendChild(make("p", "empty-box", "No price yet. Pick a country in the search bar to add your first one."));
   }
-  shown.forEach(function(line) {
-    let box = make("div", "price-line");
-    line.box = box;
 
-    let country = textInput(line, "country");
-    country.setAttribute("list", "countryNames");
-    country.placeholder = "Denmark";
-    box.appendChild(field("Country", "half", country));
-
-    let customer = make("select");
-    Object.keys(customerNames).forEach(function(key) {
-      let option = customer.appendChild(make("option", "", customerNames[key]));
-      option.value = key;
-    });
-    customer.value = line.customer;
-    customer.dataset.key = "customer";
-    customer.addEventListener("change", function() { line.customer = customer.value; });
-    box.appendChild(field("Customer", "half", customer));
-
-    bodyParts.forEach(function(part) {
-      let input = textInput(line, part);
-      input.inputMode = "decimal";
-      input.placeholder = "S$";
-      // show how the price was understood, as soon as you leave the box
-      input.addEventListener("blur", function() {
-        let price = readPrice(input.value);
-        input.classList.toggle("wrong", Number.isNaN(price));
-        if (price) input.value = line[part] = formatPrice(price);
-      });
-      box.appendChild(field(partNames[part], "", input));
-    });
-
-    let note = textInput(line, "note");
-    note.placeholder = "Optional: local price, volume discount, contract date...";
-    box.appendChild(field("Note", "wide", note));
-
-    let remove = make("button", "small-button", "🗑 Delete");
-    remove.setAttribute("aria-label", "Delete the line " + (line.country || "without a country"));
-    remove.addEventListener("click", function() {
-      draftLines = draftLines.filter(function(other) { return other !== line; });
-      say("Line deleted. Click Save to confirm, or Cancel to get it back.");
-      showPrices();
-    });
-    box.appendChild(remove);
-    priceList.appendChild(box);
+  priceList.querySelectorAll(".price-card").forEach(function(card) {
+    let old = before[card.dataset.country];
+    let now = card.getBoundingClientRect();
+    if (old && (old.left !== now.left || old.top !== now.top)) {
+      animate(card, [{ transform: "translate(" + (old.left - now.left) + "px, " + (old.top - now.top) + "px)" }, { transform: "none" }], 450);
+    } else if (!old && !isFirstTime) {
+      animate(card, [{ transform: "scale(0.8) rotate(-3deg)", opacity: 0 }, { transform: "none", opacity: 1 }], 420);
+    }
   });
+  showMode();
 }
 
-// A line for the edit boxes: prices become text
+// Reading or editing, comparing or not: the page changes with classes, so it can move smoothly
+function showMode() {
+  let editing = draftLines !== null;
+  section.classList.toggle("editing", editing);
+  section.classList.toggle("comparing", compareBox.checked);
+  editSwitch.setAttribute("aria-checked", String(editing));
+  priceList.querySelectorAll(".slot input").forEach(function(input) {
+    input.readOnly = !editing;
+    input.tabIndex = editing ? 0 : -1;
+    input.placeholder = editing ? "S$" : "–";
+  });
+  document.getElementById("backupPrices").disabled = priceLines.length === 0;
+}
+
+// ---------- Add, change, remove ----------
+
+// A line for the boxes: prices become text
 function toDraft(line) {
-  let copy = { country: line.country, customer: line.customer, note: line.note, updated: line.updated };
+  let copy = { country: line.country, note: line.note };
   bodyParts.forEach(function(part) { copy[part] = line[part] === null ? "" : formatPrice(line[part]); });
   return copy;
 }
 
-// What a draft says, to see if something changed
-function summary(line) {
-  return JSON.stringify([line.country, line.customer, line.wrist, line.forearm, line.elbow, line.ankle, line.note]);
-}
-
-// A line that was added but never filled in
-function isEmptyLine(line) {
-  return ["country", "note"].concat(bodyParts).every(function(key) { return !line[key].trim(); });
+// What the lines say, in A to Z order, to see if something changed
+function summary(lines) {
+  return JSON.stringify(lines.map(function(line) {
+    return [line.country, line.wrist, line.forearm, line.elbow, line.ankle, line.note].join("|");
+  }).sort());
 }
 
 function hasChanges() {
-  if (!draftLines) return false;
-  let before = priceLines.map(function(line) { return summary(toDraft(line)); });
-  let now = draftLines.filter(function(line) { return !isEmptyLine(line); }).map(summary);
-  return JSON.stringify(before) !== JSON.stringify(now);
+  return draftLines !== null && summary(draftLines) !== summary(priceLines.map(toDraft));
 }
 
 function startEditing() {
   draftLines = priceLines.map(toDraft);
-  editSwitch.setAttribute("aria-checked", "true");
-  editBar.classList.remove("hidden");
-  showPrices();
+  showCards();
 }
 
 function stopEditing() {
   draftLines = null;
-  editSwitch.setAttribute("aria-checked", "false");
-  editBar.classList.add("hidden");
-  showPrices();
+  showCards();
 }
 
-function addLine() {
-  priceSearch.value = "";
-  draftLines.unshift({ country: "", customer: "clinic", wrist: "", forearm: "", elbow: "", ankle: "", note: "", updated: "", isNew: true });
-  say("");
-  showPrices();
-  priceList.querySelector("input").focus();
+function addCountry(name) {
+  if (!draftLines) startEditing();
+  let line = { country: name, note: "" };
+  bodyParts.forEach(function(part) { line[part] = ""; });
+  draftLines.unshift(line);
+  showCards();
+  line.card.querySelector("input").focus({ preventScroll: true });
+  line.card.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
 }
 
-// Points at the first box that needs a correction
-function problem(line, key, text) {
-  if (!line.box.isConnected) {
-    priceSearch.value = "";
-    showPrices();
+function removeLine(line) {
+  function finish() {
+    if (!draftLines) return;           // Cancel was clicked in the meantime
+    draftLines = draftLines.filter(function(other) { return other !== line; });
+    showCards();
+    say(line.country + " removed. Click Save to confirm, or Cancel to get it back.");
   }
-  let input = line.box.querySelector("[data-key='" + key + "']");
-  input.classList.add("wrong");
+  let movement = animate(line.card, [{ transform: "none", opacity: 1 }, { transform: "scale(0.7) rotate(4deg)", opacity: 0 }], 200);
+  if (movement) movement.onfinish = finish; else finish();
+}
+
+// Points at the box that needs a correction
+function problem(line, part, text) {
+  let input = line.card.querySelector("[data-key='" + part + "']");
+  input.parentElement.classList.add("wrong");
   input.focus();
+  animate(line.card, [{ transform: "translateX(0)" }, { transform: "translateX(-7px)" }, { transform: "translateX(7px)" }, { transform: "translateX(0)" }], 280);
   say(text, true);
 }
 
 function savePrices() {
-  let seen = {};
   let ready = [];
-  showPrices();                    // so that every line has its box
-
   for (let line of draftLines) {
-    let typed = line.country.trim();
-    if (isEmptyLine(line)) continue;
-    if (!typed) return problem(line, "country", "Choose a country for this line.");
-
-    let known = countries.find(function(c) { return c.country.toLowerCase() === typed.toLowerCase(); });
-    let clean = { country: known ? known.country : typed, customer: line.customer, note: line.note.trim() };
-
+    let clean = { country: line.country, note: line.note.trim() };
     for (let part of bodyParts) {
       clean[part] = readPrice(line[part]);
       if (Number.isNaN(clean[part])) {
-        return problem(line, part, "The " + partNames[part].toLowerCase() + " price for " + clean.country + " is not a number. Write it like 120,50.");
+        return problem(line, part, "The " + partNames[part].toLowerCase() + " price for " + line.country + " is not a number. Write it like 120,50.");
       }
     }
     if (bodyParts.every(function(p) { return clean[p] === null; })) {
-      return problem(line, "wrist", "Add at least one price for " + clean.country + ".");
+      return problem(line, "wrist", "Add at least one price for " + line.country + ", or remove the card.");
     }
-
-    let id = clean.country.toLowerCase() + "/" + clean.customer;
-    if (seen[id]) {
-      return problem(line, "customer", clean.country + " already has a line for this customer. Change the customer, or delete one of the two lines.");
-    }
-    seen[id] = true;
-
-    // a new date only when something really changed
-    let before = priceLines.find(function(old) { return summary(old) === summary(clean); });
-    clean.updated = before ? before.updated : (line.isLoaded && line.updated) || today();
     ready.push(clean);
   }
+  ready.sort(function(a, b) { return a.country.localeCompare(b.country); });
 
   if (!writeSavedPrices(ready)) {
     return say("This browser refused to save. Leave private browsing or free some space, then try again.", true);
   }
   priceLines = ready;
   stopEditing();
-  say("Saved ✓ " + ready.length + (ready.length === 1 ? " line" : " lines") + " in this browser.");
+  say("Saved ✓ " + ready.length + (ready.length === 1 ? " country" : " countries"));
 }
 
+// ---------- The search bar: find a country, or add it ----------
+let choices = [];          // what the list shows now
+let chosen = -1;           // the one picked with the arrow keys
+
+function myLine(name) {
+  return (draftLines || priceLines).find(function(line) { return line.country === name; });
+}
+
+function openPicker() {
+  let typed = priceSearch.value.trim();
+  let found = searchWorld(typed);
+  // my own countries can have a name that is not in the list
+  let mine = (draftLines || priceLines).filter(function(line) {
+    return !findCountry(line.country) && plain(line.country).includes(plain(typed));
+  });
+  choices = mine.concat(found).map(function(c) { return c.name || c.country; });
+  let isNew = typed && choices.length === 0;
+  if (isNew) choices = [typed];
+
+  picker.innerHTML = "";
+  if (isNew) picker.appendChild(make("p", "picker-hint", "No country has this name. You can still add it:"));
+  choices.forEach(function(name, i) {
+    let option = picker.appendChild(make("div", "option"));
+    option.id = "country-" + i;
+    option.setAttribute("role", "option");
+    option.appendChild(flag(name));
+    option.appendChild(make("span", "option-name", name));
+    let done = Boolean(myLine(name));
+    option.classList.toggle("done", done);
+    option.appendChild(make("span", "option-sign", done ? "✓" : "＋"));
+    option.addEventListener("click", function() { choose(name); });
+    option.addEventListener("mousemove", function() { if (chosen !== i) pointAt(i); });
+  });
+  picker.scrollTop = 0;
+  picker.classList.add("open");
+  priceSearch.setAttribute("aria-expanded", "true");
+  pointAt(typed ? 0 : -1);
+}
+
+function closePicker() {
+  picker.classList.remove("open");
+  priceSearch.setAttribute("aria-expanded", "false");
+  priceSearch.removeAttribute("aria-activedescendant");
+}
+
+function pointAt(i) {
+  let options = picker.querySelectorAll(".option");
+  if (options[chosen]) options[chosen].classList.remove("chosen");
+  chosen = i;
+  if (!options[i]) return priceSearch.removeAttribute("aria-activedescendant");
+  options[i].classList.add("chosen");
+  options[i].scrollIntoView({ block: "nearest" });
+  priceSearch.setAttribute("aria-activedescendant", options[i].id);
+}
+
+// A country with prices: go to its card. Another one: add a card.
+function choose(name) {
+  priceSearch.value = "";
+  closePicker();
+  let line = myLine(name);
+  if (!line) return addCountry(name);
+
+  let card = Array.from(priceList.children).find(function(c) { return c.dataset.country === name; });
+  if (draftLines) card.querySelector("input").focus({ preventScroll: true }); else priceSearch.blur();
+  card.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" });
+  card.classList.add("found");
+  setTimeout(function() { card.classList.remove("found"); }, 1600);
+}
+
+priceSearch.addEventListener("focus", openPicker);
+priceSearch.addEventListener("click", function() { if (!picker.classList.contains("open")) openPicker(); });
+priceSearch.addEventListener("input", openPicker);
+priceSearch.addEventListener("blur", closePicker);
+picker.addEventListener("mousedown", function(event) { event.preventDefault(); });   // keep the cursor in the search bar
+priceSearch.addEventListener("keydown", function(event) {
+  let isOpen = picker.classList.contains("open");
+  let perLine = getComputedStyle(picker).gridTemplateColumns.split(" ").length;
+  let steps = { ArrowDown: chosen === -1 ? 1 : perLine, ArrowUp: -perLine };
+  if (event.key === "Escape") closePicker();
+  if (event.key === "Enter" && isOpen && choices[chosen]) choose(choices[chosen]);
+  if (steps[event.key]) {
+    event.preventDefault();
+    if (!isOpen) openPicker();
+    let next = chosen + steps[event.key];
+    if (next >= 0 && next < choices.length) pointAt(next);
+  }
+});
+
 // ---------- A file to keep a copy, or to move the prices to another computer ----------
-let fileTitles = ["Country", "Customer", "Wrist / hand (S$)", "Forearm (S$)", "Elbow (S$)", "Ankle (S$)", "Note", "Updated"];
+let fileTitles = ["Country", "Wrist / hand (S$)", "Forearm (S$)", "Elbow (S$)", "Ankle (S$)", "Note"];
 
 function downloadPrices() {
   let rows = [fileTitles].concat(priceLines.map(function(line) {
-    return [line.country, line.customer].concat(bodyParts.map(function(part) {
+    return [line.country].concat(bodyParts.map(function(part) {
       return line[part] === null ? "" : line[part].toFixed(2);
-    }), line.note, line.updated);
+    }), line.note);
   }));
   let text = rows.map(function(row) {
     return row.map(function(value) { return "\"" + String(value).replace(/"/g, "\"\"") + "\""; }).join(",");
@@ -404,32 +528,30 @@ function readCsv(text) {
 
 function loadPrices(text) {
   let rows = readCsv(text);
-  if (rows.length === 0 || rows[0][0].trim() !== "Country" || rows[0].length < 7) {
+  let titles = (rows[0] || []).map(plain);
+  function column(name) { return titles.findIndex(function(title) { return title.startsWith(name); }); }
+  if (column("country") === -1 || bodyParts.every(function(part) { return column(part) === -1; })) {
     return say("This file does not look like a Castomize price file. Use one made with the Download button.", true);
   }
-  let lines = rows.slice(1).map(function(row) {
-    let customer = (row[1] || "").trim().toLowerCase();
-    let line = { country: row[0].trim(), customer: customerNames[customer] ? customer : "clinic", note: row[6] || "", updated: row[7] || "", isLoaded: true };
-    bodyParts.forEach(function(part, i) {
-      let price = readPrice(row[i + 2]);
-      line[part] = price === null || Number.isNaN(price) ? row[i + 2] || "" : formatPrice(price);
+
+  let lines = cleanLines(rows.slice(1).map(function(row) {
+    function cell(name) { return (row[column(name)] || "").trim(); }
+    let known = findCountry(cell("country"));
+    let line = { country: known ? known.name : cell("country"), note: cell("note"), customer: cell("customer") };
+    bodyParts.forEach(function(part) {
+      let price = readPrice(cell(part));
+      line[part] = price === null || Number.isNaN(price) ? cell(part) : formatPrice(price);
     });
     return line;
-  });
+  }).filter(function(line) { return line.country; }));
 
-  // the file adds to your list: a line for the same country and customer is updated, the others stay
-  if (!draftLines) startEditing();
-  let updated = 0;
-  lines.forEach(function(line) {
-    let same = draftLines.findIndex(function(old) {
-      return old.country.trim().toLowerCase() === line.country.toLowerCase() && old.customer === line.customer;
-    });
-    if (same === -1) draftLines.push(line);
-    else { draftLines[same] = line; updated++; }
-  });
-  priceSearch.value = "";
-  showPrices();
-  say("File read: " + (lines.length - updated) + " new, " + updated + " updated. Click Save to keep them, or Cancel to go back.");
+  // the file adds to your list: a country you already have is updated, the others stay
+  let mine = draftLines || priceLines.map(toDraft);
+  let kept = mine.filter(function(old) { return !lines.some(function(line) { return line.country === old.country; }); });
+  let isUpdate = lines.filter(function(line) { return mine.some(function(old) { return line.country === old.country; }); }).length;
+  draftLines = lines.concat(kept);
+  showCards();
+  say("File read: " + (lines.length - isUpdate) + " new, " + isUpdate + " updated. Click Save to keep them, or Cancel to go back.");
 }
 
 // ---------- Buttons ----------
@@ -437,7 +559,7 @@ editSwitch.addEventListener("click", function() {
   if (!draftLines) {
     say("");
     startEditing();
-    if (draftLines.length === 0) addLine();
+    if (draftLines.length === 0) priceSearch.focus();
   } else if (hasChanges()) {
     say("You have changes that are not saved. Click Save or Cancel first.", true);
   } else {
@@ -446,7 +568,10 @@ editSwitch.addEventListener("click", function() {
   }
 });
 
-document.getElementById("addLine").addEventListener("click", addLine);
+document.getElementById("addLine").addEventListener("click", function() {
+  priceSearch.focus({ preventScroll: true });
+  section.scrollIntoView({ block: "start", behavior: calm.matches ? "auto" : "smooth" });
+});
 document.getElementById("savePrices").addEventListener("click", savePrices);
 document.getElementById("cancelPrices").addEventListener("click", function() {
   stopEditing();
@@ -459,8 +584,7 @@ priceFile.addEventListener("change", function() {
   priceFile.files[0].text().then(loadPrices);
   priceFile.value = "";            // so the same file can be loaded again
 });
-priceSearch.addEventListener("input", showPrices);
-compareBox.addEventListener("change", showPrices);
+compareBox.addEventListener("change", showMode);
 
 // Leaving the page with unsaved changes: the browser asks first
 window.addEventListener("beforeunload", function(event) {
@@ -468,7 +592,4 @@ window.addEventListener("beforeunload", function(event) {
 });
 
 // ---------- Start ----------
-countries.forEach(function(c) {
-  document.getElementById("countryNames").appendChild(make("option")).value = c.country;
-});
-showPrices();
+showCards();
