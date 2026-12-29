@@ -17,6 +17,7 @@ let priceList = document.getElementById("priceList");
 let priceSearch = document.getElementById("priceSearch");
 let priceMessage = document.getElementById("priceMessage");
 let priceFile = document.getElementById("priceFile");
+let compareBox = document.getElementById("compareBox");
 
 // ---------- Small helpers ----------
 
@@ -56,17 +57,65 @@ function say(text, isProblem) {
   priceMessage.classList.toggle("problem", Boolean(isProblem));
 }
 
-// The lowest competitor price for the same country, body part and customer
-function competitorPrice(line, part) {
-  let country = countries.find(function(c) { return c.country === line.country; });
-  if (!country || !country.prices[part]) return null;
-  let lowest = null;
-  country.prices[part].split(" · ").forEach(function(text) {
-    if (!text.startsWith(customerNames[line.customer] + ":")) return;
-    let price = readPrice(text.split("S$")[1].split("(")[0]);
-    if (lowest === null || price < lowest) lowest = price;
+// ---------- Compare with competitors ----------
+
+// The lowest price the rest of the site shows for this country, body part and price type.
+// Prices below it were set aside in the research (too old, or not a real cast).
+function lowestShown(offer) {
+  let country = countries.find(function(c) { return c.country === offer.country; });
+  let texts = country && country.prices[offer.part] ? country.prices[offer.part].split(" · ") : [];
+  let text = texts.find(function(t) { return t.toLowerCase().startsWith(offer.type + ":"); });
+  return text ? readPrice(text.split("S$")[1].split("(")[0]) : 0;
+}
+
+// One row for each competitor and price type in this country, with its lowest price for each body part
+function competitorRows(line) {
+  let rows = {};
+  competitorOffers.forEach(function(offer) {
+    if (offer.country !== line.country || offer.priceNumber < lowestShown(offer)) return;
+    let id = offer.competitor + "/" + offer.type;
+    if (!rows[id]) rows[id] = { name: offer.competitor, type: offer.type };
+    let best = rows[id][offer.part];
+    if (!best || offer.priceNumber < best.priceNumber) rows[id][offer.part] = offer;
   });
-  return lowest;
+  // same price type as ours first, then by name
+  return Object.values(rows).sort(function(a, b) {
+    return (b.type === line.customer) - (a.type === line.customer) || a.name.localeCompare(b.name);
+  });
+}
+
+// "12% above Castomize", in green, red or grey
+function gapText(offer, line) {
+  let gap = Math.round((offer.priceNumber / line[offer.part] - 1) * 100);
+  let text = gap === 0 ? "Same as Castomize" : Math.abs(gap) + "% " + (gap > 0 ? "above" : "below") + " Castomize";
+  let color = offer.type !== line.customer || gap === 0 ? "other" : gap > 0 ? "above" : "below";
+  return make("span", "gap " + color, text);
+}
+
+function addCompetitors(body, line) {
+  let rivals = competitorRows(line);
+  if (rivals.length === 0) {
+    let cell = body.appendChild(make("tr", "rival-row")).appendChild(make("td", "none", "No competitor price found in " + line.country + " yet."));
+    cell.colSpan = 6;
+    return;
+  }
+  rivals.forEach(function(rival) {
+    let row = body.appendChild(make("tr", "rival-row"));
+    let name = row.appendChild(make("td", "rival-name"));
+    name.appendChild(make("span", "who", rival.name));
+    name.insertAdjacentHTML("beforeend", typeBadge(rival.type));
+    let products = [];
+    bodyParts.forEach(function(part) {
+      let offer = rival[part];
+      let cell = row.appendChild(make("td", offer ? "" : "no-price"));
+      cell.dataset.label = partNames[part];
+      if (!offer) return cell.appendChild(make("span", "empty", "–"));
+      cell.appendChild(make("span", "rival-price", formatPrice(offer.priceNumber)));
+      if (line[part]) cell.appendChild(gapText(offer, line));
+      if (!products.includes(offer.product)) products.push(offer.product);
+    });
+    row.appendChild(make("td", "products", products.join(" / ")));
+  });
 }
 
 // ---------- The browser's memory ----------
@@ -97,6 +146,9 @@ function showPrices() {
   priceList.innerHTML = "";
   if (draftLines) showEditLines(); else showPriceTable();
   document.getElementById("backupPrices").disabled = priceLines.length === 0;
+  // comparing is for reading, so the tick box goes away while editing
+  document.getElementById("compareTick").classList.toggle("hidden", Boolean(draftLines));
+  document.getElementById("compareHelp").classList.toggle("hidden", !compareBox.checked || Boolean(draftLines) || priceLines.length === 0);
 }
 
 function showPriceTable() {
@@ -113,7 +165,7 @@ function showPriceTable() {
   let box = make("div", "table-box price-table");
   let table = box.appendChild(make("table"));
   let head = table.appendChild(make("thead")).appendChild(make("tr"));
-  ["Country", "Customer"].concat(bodyParts.map(function(p) { return partNames[p]; }), "Note").forEach(function(title) {
+  ["Country"].concat(bodyParts.map(function(p) { return partNames[p]; }), "Note").forEach(function(title) {
     head.appendChild(make("th", "", title));
   });
 
@@ -121,9 +173,9 @@ function showPriceTable() {
   lines.forEach(function(line) {
     let row = body.appendChild(make("tr"));
     let name = row.appendChild(make("td"));
-    name.appendChild(make("strong", "", line.country));
+    name.appendChild(make("strong", "who", line.country));
+    name.insertAdjacentHTML("beforeend", typeBadge(line.customer));
     name.appendChild(make("span", "updated", line.updated));
-    row.appendChild(make("td")).innerHTML = typeBadge(line.customer);
 
     bodyParts.forEach(function(part) {
       let cell = row.appendChild(make("td"));
@@ -133,10 +185,9 @@ function showPriceTable() {
         return;
       }
       cell.appendChild(make("span", "price-tag", formatPrice(line[part])));
-      let rival = competitorPrice(line, part);
-      if (rival !== null) cell.appendChild(make("span", "rival", "Lowest competitor " + formatPrice(rival)));
     });
-    row.appendChild(make("td", "", line.note));
+    row.appendChild(make("td", "note", line.note));
+    if (compareBox.checked) addCompetitors(body, line);
   });
   priceList.appendChild(box);
 }
@@ -237,8 +288,8 @@ function hasChanges() {
   return JSON.stringify(before) !== JSON.stringify(now);
 }
 
-function startEditing(lines) {
-  draftLines = lines || priceLines.map(toDraft);
+function startEditing() {
+  draftLines = priceLines.map(toDraft);
   editSwitch.setAttribute("aria-checked", "true");
   editBar.classList.remove("hidden");
   showPrices();
@@ -365,9 +416,20 @@ function loadPrices(text) {
     });
     return line;
   });
+
+  // the file adds to your list: a line for the same country and customer is updated, the others stay
+  if (!draftLines) startEditing();
+  let updated = 0;
+  lines.forEach(function(line) {
+    let same = draftLines.findIndex(function(old) {
+      return old.country.trim().toLowerCase() === line.country.toLowerCase() && old.customer === line.customer;
+    });
+    if (same === -1) draftLines.push(line);
+    else { draftLines[same] = line; updated++; }
+  });
   priceSearch.value = "";
-  startEditing(lines);
-  say("Loaded " + lines.length + (lines.length === 1 ? " line" : " lines") + ". They replace the list when you click Save. Cancel keeps your current prices.");
+  showPrices();
+  say("File read: " + (lines.length - updated) + " new, " + updated + " updated. Click Save to keep them, or Cancel to go back.");
 }
 
 // ---------- Buttons ----------
@@ -398,6 +460,7 @@ priceFile.addEventListener("change", function() {
   priceFile.value = "";            // so the same file can be loaded again
 });
 priceSearch.addEventListener("input", showPrices);
+compareBox.addEventListener("change", showPrices);
 
 // Leaving the page with unsaved changes: the browser asks first
 window.addEventListener("beforeunload", function(event) {

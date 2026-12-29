@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Market Opportunity</title>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261229e">
+    <link rel="stylesheet" href="style.css?v=20261229f">
   </head>
   <body>
 
@@ -127,7 +127,11 @@
         <button id="cancelPrices">Cancel</button>
       </div>
       <p id="priceMessage" class="message" role="status"></p>
-      <input id="priceSearch" class="search" type="text" placeholder="🔍 Search a country..." aria-label="Search a country in Castomize prices">
+      <div class="price-tools">
+        <input id="priceSearch" class="search" type="text" placeholder="🔍 Search a country..." aria-label="Search a country in Castomize prices">
+        <label id="compareTick" class="tick"><input id="compareBox" type="checkbox">Compare with competitors</label>
+      </div>
+      <p id="compareHelp" class="hint hidden"><b class="above">Green</b>: the competitor costs more than Castomize. <b class="below">Red</b>: the competitor costs less. Grey: not the same price type (retail, clinic, distributor), so not a fair comparison.</p>
       <div id="priceList"></div>
       <datalist id="countryNames"></datalist>
       <div class="storage-note">
@@ -155,8 +159,8 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
     <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
-    <script src="data.js?v=20261229e"></script>
-    <script src="script.js?v=20261229e"></script>
-    <script src="prices.js?v=20261229e"></script>
+    <script src="data.js?v=20261229f"></script>
+    <script src="script.js?v=20261229f"></script>
+    <script src="prices.js?v=20261229f"></script>
   </body>
 </html>
