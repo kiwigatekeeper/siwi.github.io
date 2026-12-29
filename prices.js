@@ -1,8 +1,9 @@
 // =====================================================
 //  CASTOMIZE PRICES
 //  One card per country. The search bar finds a card, or adds any country in the world.
-//  Prices are saved in this browser only: nothing is sent to the website.
-//  Needs: data.js, world.js and script.js (partNames, bodyParts, typeBadge)
+//  Everyone sees the prices written in our-prices.js.
+//  What a visitor changes is saved in their own browser only: nothing is sent to the website.
+//  Needs: data.js, world.js, our-prices.js and script.js (partNames, bodyParts, typeBadge)
 // =====================================================
 
 let priceKey = "castomize-prices";      // the name of our "drawer" in the browser
@@ -121,7 +122,7 @@ function flag(countryName) {
   return circle;
 }
 
-// ---------- The browser's memory ----------
+// ---------- The prices of the site, and the browser's memory ----------
 
 // Older lines had a customer and a date. We only keep the prices and the note.
 // If a country had two lines, the note says which one is which.
@@ -135,25 +136,63 @@ function cleanLines(lines) {
   });
 }
 
-function readSavedPrices() {
-  try {
-    let saved = JSON.parse(localStorage.getItem(priceKey));
-    return Array.isArray(saved) ? cleanLines(saved) : [];
-  } catch (error) {
-    return [];
-  }
+let siteLines = cleanLines(publishedPrices);
+
+function samePrices(a, b) {
+  return a.country === b.country && bodyParts.every(function(part) { return a[part] === b[part]; });
 }
 
-function writeSavedPrices(lines) {
+// Is this line exactly the one of the site?
+function isFromSite(line) {
+  return siteLines.some(function(site) { return samePrices(site, line) && site.note === line.note; });
+}
+
+// The browser only remembers what is different from the site:
+//   mine: the lines this person changed or added, removed: the countries this person took away
+function readMemory() {
+  let memory = { mine: [], removed: [] };
   try {
-    localStorage.setItem(priceKey, JSON.stringify(lines));
+    let saved = JSON.parse(localStorage.getItem(priceKey));
+    if (Array.isArray(saved)) {
+      // saved before the site had its own prices: we keep only what the site does not have
+      memory.mine = cleanLines(saved).filter(function(line) {
+        return !siteLines.some(function(site) { return samePrices(site, line); });
+      });
+    } else if (saved) {
+      memory.mine = cleanLines(saved.mine || []);
+      memory.removed = saved.removed || [];
+    }
+  } catch (error) {
+    // nothing saved, or a browser that does not allow it: we show the prices of the site
+  }
+  return memory;
+}
+
+function readPrices() {
+  let memory = readMemory();
+  let fromSite = siteLines.filter(function(site) {
+    return !memory.removed.includes(site.country) && !memory.mine.some(function(line) { return line.country === site.country; });
+  });
+  return fromSite.concat(memory.mine).sort(function(a, b) { return a.country.localeCompare(b.country); });
+}
+
+function writePrices(lines) {
+  let memory = {
+    mine: lines.filter(function(line) { return !isFromSite(line); }),
+    removed: siteLines.map(function(site) { return site.country; }).filter(function(name) {
+      return !lines.some(function(line) { return line.country === name; });
+    })
+  };
+  try {
+    if (memory.mine.length + memory.removed.length === 0) localStorage.removeItem(priceKey);
+    else localStorage.setItem(priceKey, JSON.stringify(memory));
     return true;
   } catch (error) {
     return false;
   }
 }
 
-let priceLines = readSavedPrices();     // the saved prices
+let priceLines = readPrices();          // the prices we show
 let draftLines = null;                  // a copy we work on while Edit is on
 
 // ---------- Compare with competitors ----------
@@ -221,6 +260,8 @@ function makeCard(line) {
   let top = card.appendChild(make("div", "price-card-top"));
   top.appendChild(flag(line.country));
   top.appendChild(make("h3", "", line.country));
+  let saved = priceLines.find(function(other) { return other.country === line.country; });
+  if (saved && !isFromSite(saved)) top.appendChild(make("span", "only-you", "only in your browser"));
   let remove = top.appendChild(make("button", "remove", "✕"));
   remove.setAttribute("aria-label", "Remove " + line.country);
   remove.addEventListener("click", function() { removeLine(line); });
@@ -314,6 +355,8 @@ function showMode() {
     input.placeholder = editing ? "S$" : "–";
   });
   document.getElementById("backupPrices").disabled = priceLines.length === 0;
+  let isChanged = priceLines.length !== siteLines.length || !priceLines.every(isFromSite);
+  document.getElementById("resetPrices").classList.toggle("hidden", !isChanged);
 }
 
 // ---------- Add, change, remove ----------
@@ -393,7 +436,7 @@ function savePrices() {
   }
   ready.sort(function(a, b) { return a.country.localeCompare(b.country); });
 
-  if (!writeSavedPrices(ready)) {
+  if (!writePrices(ready)) {
     return say("This browser refused to save. Leave private browsing or free some space, then try again.", true);
   }
   priceLines = ready;
@@ -576,6 +619,11 @@ document.getElementById("savePrices").addEventListener("click", savePrices);
 document.getElementById("cancelPrices").addEventListener("click", function() {
   stopEditing();
   say("Nothing was changed.");
+});
+document.getElementById("resetPrices").addEventListener("click", function() {
+  draftLines = siteLines.map(toDraft);
+  showCards();
+  say("These are the prices of the site. Click Save to go back to them, or Cancel to keep yours.");
 });
 document.getElementById("backupPrices").addEventListener("click", downloadPrices);
 document.getElementById("loadPrices").addEventListener("click", function() { priceFile.click(); });

@@ -51,7 +51,7 @@ let printParts = [
     about: function() {
       if (priceLines.length === 0) return "No price saved yet";
       return priceLines.length + (priceLines.length === 1 ? " country" : " countries") +
-        (compareBox.checked ? ", with competitors" : "") + ". Our own prices: share with care";
+        (compareBox.checked ? ", with competitors" : "");
     },
     canPrint: function() { return priceLines.length > 0; },
     fill: fillOurPrices
@@ -122,7 +122,7 @@ function fillOurPrices(box) {
   let cards = box.appendChild(make("div", "price-cards"));
   priceLines.forEach(function(line) {
     let card = cards.appendChild(makeCard(toDraft(line)));
-    card.querySelectorAll(".remove, .when-editing" + (compareBox.checked ? "" : ", .when-comparing")).forEach(function(e) { e.remove(); });
+    card.querySelectorAll(".remove, .only-you, .when-editing" + (compareBox.checked ? "" : ", .when-comparing")).forEach(function(e) { e.remove(); });
     card.querySelectorAll("input").forEach(function(input) {
       input.replaceWith(make("span", "slot-price", input.value || "–"));
     });

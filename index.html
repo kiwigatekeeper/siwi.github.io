@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Market Opportunity</title>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261229h">
+    <link rel="stylesheet" href="style.css?v=20261229i">
   </head>
   <body>
 
@@ -157,7 +157,8 @@
       <p id="priceMessage" class="message" role="status"></p>
 
       <div class="storage-note">
-        <span>🔒 Saved in this browser, on this computer only. Other visitors do not see these prices.</span>
+        <span>🌍 Every visitor sees these prices. If you change one and click Save, the change stays in your browser only.</span>
+        <button id="resetPrices" class="small-button hidden">↺ Back to the site's prices</button>
         <button id="backupPrices" class="small-button">⬇ Download</button>
         <button id="loadPrices" class="small-button">⬆ Load a file</button>
         <input id="priceFile" class="hidden" type="file" accept=".csv,text/csv" aria-label="Price file">
@@ -181,10 +182,11 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
     <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
-    <script src="data.js?v=20261229h"></script>
-    <script src="script.js?v=20261229h"></script>
-    <script src="world.js?v=20261229h"></script>
-    <script src="prices.js?v=20261229h"></script>
-    <script src="print.js?v=20261229h"></script>
+    <script src="data.js?v=20261229i"></script>
+    <script src="script.js?v=20261229i"></script>
+    <script src="world.js?v=20261229i"></script>
+    <script src="our-prices.js?v=20261229i"></script>
+    <script src="prices.js?v=20261229i"></script>
+    <script src="print.js?v=20261229i"></script>
   </body>
 </html>
