@@ -407,4 +407,10 @@ tbody tr:hover {
   h1 { font-size: 30px; }
   .logo-sticker img { height: 30px; }
   .number { font-size: 30px; }
+
+  /* country details: fit all 4 columns without sliding sideways */
+  .details { padding: 16px 12px; }
+  .details th, .details td { padding: 8px 5px; font-size: 13px; }
+  .details th { font-size: 12px; }
+  .details td:nth-child(n+3) { overflow-wrap: anywhere; }
 }
