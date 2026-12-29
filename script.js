@@ -657,8 +657,9 @@ function setupMenu() {
 
   // 3. Which part of the page are we looking at?
   function findStop() {
+    if (window.scrollY < 10) return 0;   // at the very top: always the first stop
     let openTab = document.querySelector(".tab.active").dataset.mode;
-    let atBottom = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    let atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
     let found = 0;
     links.forEach(function(link, i) {
       if (link.dataset.mode && link.dataset.mode !== openTab) return;
