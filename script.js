@@ -11,6 +11,13 @@ function formatNumber(n) {
   return n.toLocaleString("en-US");
 }
 
+// 2,000,000 becomes 2M, 500,000 becomes 500k
+function shortNumber(n) {
+  if (n >= 1000000) return n / 1000000 + "M";
+  if (n >= 1000) return n / 1000 + "k";
+  return n;
+}
+
 function formatText(text) {
   if (!text) {
     return "<span class='empty'>–</span>";
@@ -386,7 +393,37 @@ Chart.defaults.font.family = "'Gotham', sans-serif";
 Chart.defaults.font.size = 14;
 Chart.defaults.color = "#222";
 
+// What the bars are counting, written next to the title
+let chartAbout = {
+  forearm: "(all forearm fractures per year)",
+  wrist: "(all wrist fractures per year)",
+  elbow: "(elbow fractures treatable with a cast, per year)",
+  ankle: "(ankle fractures treatable with a cast, per year)"
+};
+
+// Writes the figure inside each bar, or just after it when the bar is too short
+let figuresOnBars = {
+  id: "figuresOnBars",
+  afterDatasetsDraw: function(chart) {
+    let pen = chart.ctx;
+    pen.save();
+    pen.font = "500 14px Fredoka, sans-serif";
+    pen.fillStyle = "#222";
+    pen.textBaseline = "middle";
+    chart.getDatasetMeta(0).data.forEach(function(bar, i) {
+      let text = formatNumber(chart.data.datasets[0].data[i]);
+      let width = pen.measureText(text).width;
+      let fits = bar.x - bar.base > width + 22;
+      pen.textAlign = fits ? "right" : "left";
+      pen.fillText(text, fits ? bar.x - 11 : bar.x + 8, bar.y + 1);
+    });
+    pen.restore();
+  }
+};
+
 function showChart(part) {
+  document.getElementById("chartAbout").textContent = chartAbout[part];
+
   let top10 = countries
     .filter(function(c) {
       return c.fractures[part] !== null;
@@ -415,8 +452,14 @@ function showChart(part) {
     },
     options: {
       indexAxis: "y",
-      plugins: { legend: { display: false } }
-    }
+      maintainAspectRatio: false,        // the height comes from .chart-box in style.css
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks: { autoSkip: false }, grid: { display: false } },
+        x: { ticks: { maxTicksLimit: 5, callback: shortNumber } }
+      }
+    },
+    plugins: [figuresOnBars]
   });
 }
 
@@ -658,11 +701,9 @@ function setupMenu() {
   // 3. Which part of the page are we looking at?
   function findStop() {
     if (window.scrollY < 10) return 0;   // at the very top: always the first stop
-    let openTab = document.querySelector(".tab.active").dataset.mode;
     let atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
     let found = 0;
     links.forEach(function(link, i) {
-      if (link.dataset.mode && link.dataset.mode !== openTab) return;
       let section = document.querySelector(link.getAttribute("href"));
       if (atBottom || section.getBoundingClientRect().top < window.innerHeight * 0.4) found = i;
     });
@@ -682,22 +723,15 @@ function setupMenu() {
     waiting = setTimeout(function() { clicked = false; }, 150);   // the page stopped scrolling
   }, { passive: true });
 
-  // 4. Clicks: go to that part (and open the right tab of the table)
+  // 4. Clicks: go to that part
   links.forEach(function(link, i) {
     link.addEventListener("click", function() {
-      if (link.dataset.mode) {
-        document.querySelector(".tab[data-mode='" + link.dataset.mode + "']").click();
-      }
       clicked = true;
       clearTimeout(waiting);
       waiting = setTimeout(function() { clicked = false; }, 300);
       goTo(i);
       openMenu(false);
     });
-  });
-
-  document.querySelectorAll(".tab").forEach(function(tab) {
-    tab.addEventListener("click", update);
   });
 
   // 5. Phones and tablets: open and close
@@ -732,7 +766,7 @@ showTable(currentList);
 setupMenu();
 
 // The chart is drawn like a picture, so we wait until Gotham has loaded first
-document.fonts.load("14px Gotham").then(function() {
+Promise.all([document.fonts.load("14px Gotham"), document.fonts.load("500 14px Fredoka")]).then(function() {
   showChart("forearm");
 }).catch(function() {
   showChart("forearm");
