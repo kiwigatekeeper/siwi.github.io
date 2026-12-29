@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Market Opportunity</title>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261229g">
+    <link rel="stylesheet" href="style.css?v=20261229h">
   </head>
   <body>
 
@@ -20,7 +20,20 @@
       <a href="#countryTable">📋 Country overview</a>
       <a href="#ourPrices"><img class="mark" src="logo.png" alt=""> Castomize prices</a>
       <a href="#top10">🏆 Top 10</a>
+      <button id="printButton" class="print-button">🖨️ Save as PDF</button>
     </nav>
+
+    <!-- Tick the parts you want in the PDF (see print.js) -->
+    <dialog id="printBox" class="print-box" aria-labelledby="printTitle">
+      <h2 id="printTitle">🖨️ What do you want in the PDF?</h2>
+      <div id="printChoices" class="print-choices"></div>
+      <p class="hint">A print window opens next. Choose “Save as PDF” there, or your printer.</p>
+      <div class="print-buttons">
+        <button id="printAll">Tick all</button>
+        <button id="printCancel">Cancel</button>
+        <button id="printGo" class="go">Create PDF</button>
+      </div>
+    </dialog>
 
     <header id="numbers">
       <div class="logo-sticker">
@@ -168,9 +181,10 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
     <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
-    <script src="data.js?v=20261229g"></script>
-    <script src="script.js?v=20261229g"></script>
-    <script src="world.js?v=20261229g"></script>
-    <script src="prices.js?v=20261229g"></script>
+    <script src="data.js?v=20261229h"></script>
+    <script src="script.js?v=20261229h"></script>
+    <script src="world.js?v=20261229h"></script>
+    <script src="prices.js?v=20261229h"></script>
+    <script src="print.js?v=20261229h"></script>
   </body>
 </html>

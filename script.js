@@ -58,6 +58,12 @@ let currentList = countries.slice();
 let sortKey = null;
 let sortUp = true;
 
+// What to write in a cell of the table
+function cellText(c, part, mode) {
+  if (mode === "fractures") return formatNumber(c.fractures[part]);
+  return formatText(mode === "prices" ? c.prices[part] : c.codes[part]);
+}
+
 function showTable(list) {
   // 1. Column titles
   let headHtml = "<tr><th data-key='country'>Country</th>";
@@ -91,13 +97,7 @@ function showTable(list) {
   list.forEach(function(c) {
     let rowHtml = "<td><strong>" + c.country + "</strong></td>";
     bodyParts.forEach(function(part) {
-      if (mode === "fractures") {
-        rowHtml = rowHtml + "<td>" + formatNumber(c.fractures[part]) + "</td>";
-      } else if (mode === "prices") {
-        rowHtml = rowHtml + "<td>" + formatText(c.prices[part]) + "</td>";
-      } else {
-        rowHtml = rowHtml + "<td>" + formatText(c.codes[part]) + "</td>";
-      }
+      rowHtml = rowHtml + "<td>" + cellText(c, part, mode) + "</td>";
     });
 
     let row = document.createElement("tr");
@@ -421,9 +421,8 @@ let figuresOnBars = {
   }
 };
 
-function showChart(part) {
-  document.getElementById("chartAbout").textContent = chartAbout[part];
-
+// Everything Chart.js needs to draw the top 10 of a body part
+function chartSettings(part) {
   let top10 = countries
     .filter(function(c) {
       return c.fractures[part] !== null;
@@ -433,11 +432,7 @@ function showChart(part) {
     })
     .slice(0, 10);
 
-  if (chart) {
-    chart.destroy();
-  }
-
-  chart = new Chart(document.getElementById("myChart"), {
+  return {
     type: "bar",
     data: {
       labels: top10.map(function(c) { return c.country; }),
@@ -460,7 +455,15 @@ function showChart(part) {
       }
     },
     plugins: [figuresOnBars]
-  });
+  };
+}
+
+function showChart(part) {
+  document.getElementById("chartAbout").textContent = chartAbout[part];
+  if (chart) {
+    chart.destroy();
+  }
+  chart = new Chart(document.getElementById("myChart"), chartSettings(part));
 }
 
 document.getElementById("chartPart").addEventListener("change", function() {
@@ -747,6 +750,7 @@ function setupMenu() {
     openMenu(!document.body.classList.contains("menu-open"));
   });
   document.getElementById("menuShade").addEventListener("click", function() { openMenu(false); });
+  document.getElementById("printButton").addEventListener("click", function() { openMenu(false); });
   document.addEventListener("keydown", function(event) {
     if (event.key === "Escape" && document.body.classList.contains("menu-open")) {
       openMenu(false);
