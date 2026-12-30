@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Market Opportunity</title>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261230b">
+    <link rel="stylesheet" href="style.css?v=20261230c">
   </head>
   <body>
 
@@ -19,6 +19,7 @@
       <a href="#competitors">🏷️ Competitors</a>
       <a href="#countryTable">📋 Country overview</a>
       <a href="#ourPrices"><img class="mark" src="logo.png" alt=""> Castomize prices</a>
+      <div id="priceMenu" class="fold submenu"><div></div></div>
       <a href="#top10">🏆 Top 10</a>
       <button id="printButton" class="print-button">🖨️ Save as PDF</button>
     </nav>
@@ -140,7 +141,10 @@
         <h2><img class="mark" src="logo.png" alt=""> Castomize prices</h2>
         <button id="editSwitch" class="switch" role="switch" aria-checked="false"><i></i>Edit</button>
       </div>
-      <p class="hint">Our price for each cast, in Singapore dollars.</p>
+      <div class="price-intro">
+        <p class="hint">Our price for each cast, in Singapore dollars.</p>
+        <button id="toggleRegions" class="small-button">Open all regions</button>
+      </div>
 
       <div class="price-tools">
         <div class="finder">
@@ -154,7 +158,7 @@
         <p class="compare-help">Next to our price: <b class="above">green</b> = the competitor costs more, <b class="below">red</b> = it costs less. Look at the price type too: a retail price is normally higher than a distributor price.</p>
       </div></div>
 
-      <div id="priceList" class="price-cards"></div>
+      <div id="priceList"></div>
 
       <div id="editBar" class="edit-bar">
         <button id="addLine">＋ Add<span class="long"> a country</span></button>
@@ -189,13 +193,13 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
     <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
-    <script src="data.js?v=20261230b"></script>
-    <script src="script.js?v=20261230b"></script>
-    <script src="world.js?v=20261230b"></script>
-    <script src="picker.js?v=20261230b"></script>
-    <script src="overview.js?v=20261230b"></script>
-    <script src="our-prices.js?v=20261230b"></script>
-    <script src="prices.js?v=20261230b"></script>
-    <script src="print.js?v=20261230b"></script>
+    <script src="data.js?v=20261230c"></script>
+    <script src="script.js?v=20261230c"></script>
+    <script src="world.js?v=20261230c"></script>
+    <script src="picker.js?v=20261230c"></script>
+    <script src="overview.js?v=20261230c"></script>
+    <script src="our-prices.js?v=20261230c"></script>
+    <script src="prices.js?v=20261230c"></script>
+    <script src="print.js?v=20261230c"></script>
   </body>
 </html>

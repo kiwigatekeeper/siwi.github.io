@@ -553,7 +553,9 @@ tbody tr:hover {
 
 .editing .fold.when-editing,
 .comparing .fold.when-comparing,
-#ourPrices:not(.editing) .fold.when-reading {
+#ourPrices:not(.editing) .fold.when-reading,
+.price-region.open > .fold.when-open,
+.menu a.here + .fold.submenu {
   grid-template-rows: 1fr;
   visibility: visible;
   opacity: 1;
@@ -693,6 +695,49 @@ tbody tr:hover {
 }
 
 .compare-help { margin: 0 0 18px; font-size: 15px; }
+
+/* The regions: click one to open or close it */
+.price-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
+.price-region { margin-bottom: 14px; scroll-margin-top: 24px; }
+
+.region-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 16px;
+  background: #d6f4f6;
+  border-radius: 16px;
+  text-align: left;
+}
+.region-top:hover { background: #bcebee; }
+.region-top .arrow { font-size: 12px; transform: rotate(-90deg); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.open > .region-top .arrow { transform: none; }
+.region-title strong { display: block; font-size: 18px; }
+.region-title small { display: block; font-family: 'Gotham', sans-serif; font-weight: 300; font-size: 13px; }
+
+/* The prices in short, only while the region is closed */
+.region-sum {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 18px;
+  margin-left: auto;
+  font-family: 'Gotham', sans-serif;
+  font-weight: 300;
+  font-size: 13px;
+  transition: opacity 0.25s;
+}
+.region-sum span { white-space: nowrap; }
+.region-sum b { font-family: 'Fredoka', sans-serif; font-weight: 500; font-size: 14px; }
+.open > .region-top .region-sum { opacity: 0; }
+.price-region .price-cards { padding: 16px 6px 10px 2px; }
+
+/* Several countries on one card */
+.same-price { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 13px; font-size: 14px; }
+.same-country { display: inline-flex; align-items: center; gap: 6px; padding: 1px 6px 1px 1px; border-radius: 12px; transition: background-color 0.3s; }
+.same-country .flag { width: 22px; height: 22px; line-height: 18px; font-size: 9px; }
+.same-country.found { background: white; outline: 2px solid var(--ink); }
 
 /* One card per country */
 .price-cards {
@@ -943,6 +988,27 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 
 .menu a:last-child { margin-bottom: 0; }
+
+/* The regions, under "Castomize prices". They only show while you are in that part. */
+.submenu button {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: calc(100% - 66px);
+  margin: 0 0 3px 66px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.45);
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}
+.submenu button:first-child { margin-top: 4px; }
+.submenu button:last-child { margin-bottom: 10px; }
+.submenu button:hover { background: white; }
+.submenu small { font-size: 13px; opacity: 0.7; }
 .menu a:hover { transform: translateX(4px); }
 
 /* The stop you are at becomes a sticker, tilted like the logo */
@@ -1020,7 +1086,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menu, .menu a, .menu-shade, #ourPrices, #ourPrices *, #ourPrices *::after { transition: none !important; }
+  .menu, .menu a, .menu-shade, .submenu, #ourPrices, #ourPrices *, #ourPrices *::after { transition: none !important; }
 }
 
 /* ---------- Save as PDF: the button and the list of boxes ---------- */
@@ -1165,6 +1231,10 @@ button:disabled { opacity: 0.5; cursor: default; }
   .report .price-card-top { gap: 9px; margin-bottom: 8px; }
   .report .price-card-top .flag { width: 28px; height: 28px; border-width: 2px; line-height: 24px; font-size: 10px; }
   .report .price-card-top h3 { margin: 0; font-size: 15px; }
+  .report h3 { break-inside: avoid; }
+  .report .part-ourPrices h3 small { display: inline; font-weight: 300; }
+  .report .same-price { gap: 3px 8px; margin-bottom: 8px; font-size: 10px; }
+  .report .same-country .flag { width: 14px; height: 14px; line-height: 12px; border-width: 1px; font-size: 6px; }
   .report .slots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
   .report .slot, .report .rival-slot, .report .gap, .report .rival-products, .report .note, .report .no-rival { font-size: 10px; }
   .report .rival-slot, .report .rival-slot.none { display: block; text-align: center; }
@@ -1208,6 +1278,9 @@ button:disabled { opacity: 0.5; cursor: default; }
   .editing .edit-bar { gap: 8px; padding: 10px; }
   .edit-bar button { padding: 9px 12px; font-size: 15px; }
   .edit-bar .long { display: none; }
+  .region-top { flex-wrap: wrap; padding: 10px 12px; }
+  .region-sum { flex: 1 1 100%; justify-content: flex-start; margin-left: 0; }
+  .open > .region-top .region-sum { display: none; }
   .print-buttons .go { flex: 1 1 100%; order: -1; margin-left: 0; }
 }
 

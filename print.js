@@ -122,13 +122,19 @@ function fillOverview(box) {
 function fillOurPrices(box) {
   box.appendChild(make("p", "report-note", "Our price for each cast, in Singapore dollars."));
   if (compareBox.checked) box.appendChild(document.querySelector(".compare-help").cloneNode(true));
-  let cards = box.appendChild(make("div", "price-cards"));
-  priceLines.forEach(function(line) {
-    let card = cards.appendChild(makeCard(toDraft(line)));
-    card.querySelectorAll(".remove, .only-you, .when-editing" + (compareBox.checked ? "" : ", .when-comparing")).forEach(function(e) { e.remove(); });
-    card.querySelectorAll("input").forEach(function(input) {
-      input.replaceWith(make("span", "slot-price", input.value || "–"));
-    });
+  let editing = draftLines;
+  draftLines = null;                   // the PDF always shows the saved prices
+  let regions = groupByRegion(priceLines.map(toDraft));
+  regions.forEach(function(region) {
+    let title = box.appendChild(make("h3", "", region.name + " "));
+    title.appendChild(make("small", "", howMany(region.lines.length)));
+    let cards = box.appendChild(make("div", "price-cards"));
+    region.cards.forEach(function(lines) { cards.appendChild(makeCard(lines[0], lines)); });
+  });
+  draftLines = editing;
+  box.querySelectorAll(".remove, .only-you, .when-editing" + (compareBox.checked ? "" : ", .when-comparing")).forEach(function(e) { e.remove(); });
+  box.querySelectorAll("input").forEach(function(input) {
+    input.replaceWith(make("span", "slot-price", input.value || "–"));
   });
 }
 

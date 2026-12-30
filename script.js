@@ -561,7 +561,7 @@ function setupMenu() {
       }
       return low;
     });
-    position = stopLengths[here];
+    if (!moving) position = stopLengths[here];
     placeTraveller();
   }
 
@@ -645,7 +645,9 @@ function setupMenu() {
     openMenu(!document.body.classList.contains("menu-open"));
   });
   document.getElementById("menuShade").addEventListener("click", function() { openMenu(false); });
-  document.getElementById("printButton").addEventListener("click", function() { openMenu(false); });
+  menu.addEventListener("click", function(event) {
+    if (event.target.closest("button")) openMenu(false);      // a region, or Save as PDF
+  });
   document.addEventListener("keydown", function(event) {
     if (event.key === "Escape" && document.body.classList.contains("menu-open")) {
       openMenu(false);
@@ -658,6 +660,7 @@ function setupMenu() {
   goTo(findStop());
   window.addEventListener("resize", function() { drawRoute(); update(); });
   document.fonts.ready.then(drawRoute);
+  new ResizeObserver(drawRoute).observe(document.getElementById("priceMenu"));   // the list of regions opens or closes
 }
 
 // ---------- Start ----------
