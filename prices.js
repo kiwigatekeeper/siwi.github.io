@@ -1,7 +1,6 @@
 // =====================================================
 //  CASTOMIZE PRICES
-//  Sorted by region. One card per country, or one card for several countries with the same price.
-//  The search bar finds a card, or adds any country in the world.
+//  Sorted by region, one line per country. The search bar finds a line, or adds any country in the world.
 //  Everyone sees the prices written in our-prices.js.
 //  What a visitor changes is saved in their own browser only: nothing is sent to the website.
 //  Needs: data.js, our-prices.js, picker.js, overview.js (findRegion) and script.js (partNames, bodyParts, typeBadge)
@@ -152,21 +151,19 @@ function gapText(theirs, ours) {
   return make("span", "gap " + (gap > 0 ? "above" : "below"), Math.abs(gap) + "% " + (gap > 0 ? "more" : "less"));
 }
 
-function showRivals(box, line, names) {
+// One line per competitor, in the same columns as our prices
+function showRivals(box, line) {
   box.innerHTML = "";
   let rivals = competitorsIn(line.country);
-  let where = names.length > 1 ? "these " + names.length + " countries" : line.country;
-  if (rivals.length === 0) box.appendChild(make("p", "no-rival", "No competitor price found in " + where + " yet."));
   rivals.forEach(function(rival) {
-    let row = box.appendChild(make("div", "rival"));
+    let row = box.appendChild(make("div", "rival price-line"));
     let title = row.appendChild(make("p", "rival-name", rival.name + " "));
     title.insertAdjacentHTML("beforeend", typeBadge(rival.type));
     let grid = row.appendChild(make("div", "slots"));
     let products = [];
     bodyParts.forEach(function(part) {
       let offer = rival[part];
-      let cell = grid.appendChild(make("div", offer ? "rival-slot" : "rival-slot none"));
-      cell.dataset.label = partNames[part];
+      let cell = grid.appendChild(make("div", "rival-slot"));
       if (!offer) return cell.appendChild(make("span", "empty", "–"));
       cell.appendChild(make("span", "rival-price", formatPrice(offer.priceNumber)));
       let ours = readPrice(line[part]);
@@ -196,34 +193,27 @@ function isOnlyHere(countryName) {
   return Boolean(saved) && !isFromSite(saved);
 }
 
-// Sorts the lines by region. Countries with exactly the same prices and note share a card,
-// except while we edit, or when their competitors are different and we compare.
+// Sorts the lines by region: { name: "Europe", lines: [...] }
 function groupByRegion(lines) {
   let regions = {};
   lines.forEach(function(line) {
     let name = regionOf(line.country);
-    if (!regions[name]) regions[name] = { name: name, lines: [], cards: {} };
-    let same = bodyParts.map(function(part) { return line[part]; }).concat(line.note, isOnlyHere(line.country)).join("|");
-    if (draftLines || (compareBox.checked && competitorsIn(line.country).length > 0)) same = line.country + regions[name].lines.length;
+    if (!regions[name]) regions[name] = { name: name, lines: [] };
     regions[name].lines.push(line);
-    if (!regions[name].cards[same]) regions[name].cards[same] = [];
-    regions[name].cards[same].push(line);
   });
-  return Object.values(regions).map(function(region) {
-    return { name: region.name, lines: region.lines, cards: Object.values(region.cards) };
-  }).sort(function(a, b) {
+  return Object.values(regions).sort(function(a, b) {
     return (a.name === "Other") - (b.name === "Other") || a.name.localeCompare(b.name);
   });
 }
 
-// "Wrist / hand S$50,00", or "S$33,00 to S$50,00" when the prices are different
+// "Wrist S$50,00", or "S$33,00 to S$50,00" when the prices are different
 function priceRange(lines) {
   let box = make("span", "region-sum");
   bodyParts.forEach(function(part) {
     let prices = lines.map(function(line) { return readPrice(line[part]); }).filter(Boolean);
     if (prices.length === 0) return;
     let low = Math.min.apply(null, prices), high = Math.max.apply(null, prices);
-    let item = box.appendChild(make("span", "", partNames[part] + " "));
+    let item = box.appendChild(make("span", "", shortName(part) + " "));
     item.appendChild(make("b", "", formatPrice(low) + (high > low ? " to " + formatPrice(high) : "")));
   });
   return box;
@@ -248,9 +238,7 @@ function makeRegion(region) {
   top.appendChild(priceRange(region.lines));
   top.addEventListener("click", function() { openRegion(region.name, !regionOpen[region.name]); });
 
-  let cards = make("div", "price-cards");
-  region.cards.forEach(function(lines) { cards.appendChild(makeCard(lines[0], lines)); });
-  let inside = box.appendChild(fold("when-open", cards));
+  let inside = box.appendChild(fold("when-open", makeLines(region.lines)));
   inside.inert = !regionOpen[region.name];       // nothing to click or type in while it is closed
   return box;
 }
@@ -299,38 +287,51 @@ function showRegionMenu(regions) {
   });
 }
 
-// ---------- The cards ----------
+// ---------- One line per country ----------
 
-// lines: every country that shares this card (often only one)
-function makeCard(line, lines) {
-  let names = lines.map(function(other) { return other.country; });
+// "Wrist / hand" is too long for a small column: "Wrist"
+function shortName(part) {
+  return partNames[part].split(" /")[0];
+}
+
+// The titles of the columns, then the countries of a region
+function makeLines(lines) {
+  let box = make("div", "price-cards");
+  let titles = box.appendChild(make("div", "line-titles price-line"));
+  titles.setAttribute("aria-hidden", "true");          // each box already says its name
+  titles.appendChild(make("span"));
+  let columns = titles.appendChild(make("div", "slots"));
+  bodyParts.forEach(function(part) { columns.appendChild(make("span", "", shortName(part))); });
+  lines.forEach(function(line) { box.appendChild(makeCard(line)); });
+
+  // when we compare: one sentence for all the countries without a competitor
+  let alone = lines.filter(function(line) { return competitorsIn(line.country).length === 0; });
+  let names = alone.map(function(line) { return line.country; }).join(", ");
+  if (alone.length > 0) box.appendChild(fold("when-comparing", make("p", "no-rival", "No competitor price found yet: " + names + ".")));
+  return box;
+}
+
+function makeCard(line) {
   let card = make("article", "price-card");
   card.dataset.country = line.country;
-  card.dataset.countries = "|" + names.join("|") + "|";
   line.card = card;
+  let row = card.appendChild(make("div", "price-line"));
+  let rivals = make("div", "rivals");
 
-  let top = card.appendChild(make("div", "price-card-top"));
-  if (names.length === 1) top.appendChild(flag(line.country));
-  top.appendChild(make("h3", "", names.length === 1 ? line.country : "Same price in " + names.length + " countries"));
-  if (isOnlyHere(line.country)) top.appendChild(make("span", "only-you", "only in your browser"));
-  let remove = top.appendChild(make("button", "remove", "✕"));
-  remove.setAttribute("aria-label", "Remove " + line.country);
-  remove.addEventListener("click", function() { removeLine(line); });
-
-  if (names.length > 1) {
-    let list = card.appendChild(make("div", "same-price"));
-    names.forEach(function(name) {
-      let one = list.appendChild(make("span", "same-country"));
-      one.dataset.name = name;
-      one.appendChild(flag(name));
-      one.append(name);
-    });
+  // 1. the country
+  let name = row.appendChild(make("div", "price-name"));
+  name.appendChild(flag(line.country));
+  name.appendChild(make("h3", "", line.country));
+  if (/^likely/i.test(line.note)) name.appendChild(make("span", "likely", "likely"));     // a note that starts with "Likely"
+  if (isOnlyHere(line.country)) {
+    name.appendChild(make("span", "only-you", "only you")).title = "Only in your browser: the other visitors do not see this price";
   }
 
-  let rivals = make("div", "rivals");
-  let slots = card.appendChild(make("div", "slots"));
+  // 2. the four prices
+  let slots = row.appendChild(make("div", "slots"));
   bodyParts.forEach(function(part) {
-    let slot = slots.appendChild(make("label", "slot", partNames[part]));
+    let slot = slots.appendChild(make("label", "slot"));
+    slot.appendChild(make("span", "slot-name", partNames[part]));
     let input = slot.appendChild(make("input"));
     input.type = "text";
     input.inputMode = "decimal";
@@ -342,7 +343,7 @@ function makeCard(line, lines) {
       slot.classList.toggle("filled", input.value.trim() !== "");
       slot.classList.remove("wrong");
       if (priceMessage.classList.contains("problem")) priceMessage.classList.remove("show");
-      showRivals(rivals, line, names);   // the comparison follows while you type
+      showRivals(rivals, line);          // the comparison follows while you type
     });
     // show how the price was understood, as soon as you leave the box
     input.addEventListener("blur", function() {
@@ -355,18 +356,27 @@ function makeCard(line, lines) {
     });
   });
 
-  // the note: a text to read, or a box to write in
-  if (line.note) card.appendChild(fold("when-reading", make("p", "note", line.note)));
-  let note = make("textarea", "note-box");
-  note.rows = 2;
-  note.placeholder = "Note (optional): local price, discount, contract...";
+  // 3. the note: a text to read, or a box to write in
+  row.appendChild(make("p", "note when-reading", line.note));
+  if (line.note) row.classList.add("has-note");
+  let note = row.appendChild(make("input", "note-box when-editing"));
+  note.type = "text";
+  note.placeholder = "Note (optional)";
   note.setAttribute("aria-label", "Note for " + line.country);
   note.value = line.note;
   note.addEventListener("input", function() { line.note = note.value; });
-  card.appendChild(fold("when-editing", note));
+  // a click on the line shows the whole note (on a phone, the notes are hidden until then)
+  row.addEventListener("click", function() {
+    if (!draftLines && line.note) card.classList.toggle("show-note");
+  });
 
-  showRivals(rivals, line, names);
-  card.appendChild(fold("when-comparing", rivals));
+  // 4. remove the country
+  let remove = row.appendChild(make("button", "remove when-editing", "✕"));
+  remove.setAttribute("aria-label", "Remove " + line.country);
+  remove.addEventListener("click", function() { removeLine(line); });
+
+  showRivals(rivals, line);
+  if (rivals.children.length > 0) card.appendChild(fold("when-comparing", rivals));
   return card;
 }
 
@@ -381,8 +391,7 @@ function fold(when, content) {
 function showCards() {
   let before = {};
   priceList.querySelectorAll(".open .price-card").forEach(function(card) {
-    // a card shared by several countries can split: each one then starts from the same place
-    card.dataset.countries.split("|").forEach(function(name) { before[name] = card.getBoundingClientRect(); });
+    before[card.dataset.country] = card.getBoundingClientRect();
   });
   let isFirstTime = priceList.children.length === 0;
 
@@ -406,7 +415,7 @@ function showCards() {
     if (old && (old.left !== now.left || old.top !== now.top)) {
       animate(card, [{ transform: "translate(" + (old.left - now.left) + "px, " + (old.top - now.top) + "px)" }, { transform: "none" }], 450);
     } else if (!old && !isFirstTime) {
-      animate(card, [{ transform: "scale(0.8) rotate(-3deg)", opacity: 0 }, { transform: "none", opacity: 1 }], 420);
+      animate(card, [{ transform: "scale(0.97)", opacity: 0 }, { transform: "none", opacity: 1 }], 350);
     }
   });
   showMode();
@@ -476,7 +485,7 @@ function removeLine(line) {
     showCards();
     say(line.country + " removed. Click Save to confirm, or Cancel to get it back.");
   }
-  let movement = animate(line.card, [{ transform: "none", opacity: 1 }, { transform: "scale(0.7) rotate(4deg)", opacity: 0 }], 200);
+  let movement = animate(line.card, [{ transform: "none", opacity: 1 }, { transform: "translateX(30px)", opacity: 0 }], 200);
   if (movement) movement.onfinish = finish; else finish();
 }
 
@@ -501,7 +510,7 @@ function savePrices() {
       }
     }
     if (bodyParts.every(function(p) { return clean[p] === null; })) {
-      return problem(line, "wrist", "Add at least one price for " + line.country + ", or remove the card.");
+      return problem(line, "wrist", "Add at least one price for " + line.country + ", or remove the line.");
     }
     ready.push(clean);
   }
@@ -546,16 +555,13 @@ function choose(name) {
   let line = myLine(name);
   if (!line) return addCountry(name);
 
-  let card = Array.from(priceList.querySelectorAll(".price-card")).find(function(c) {
-    return c.dataset.countries.includes("|" + name + "|");
-  });
+  let card = Array.from(priceList.querySelectorAll(".price-card")).find(function(c) { return c.dataset.country === name; });
   let wasOpen = regionOpen[regionOf(name)];
   openRegion(regionOf(name), true);
   if (draftLines) card.querySelector("input").focus({ preventScroll: true }); else priceSearch.blur();
 
-  let marks = [card].concat(Array.from(card.querySelectorAll(".same-country")).filter(function(c) { return c.dataset.name === name; }));
-  marks.forEach(function(mark) { mark.classList.add("found"); });
-  setTimeout(function() { marks.forEach(function(mark) { mark.classList.remove("found"); }); }, 2200);
+  card.classList.add("found");
+  setTimeout(function() { card.classList.remove("found"); }, 2200);
   // a region that was closed needs a moment to open before we know where the card is
   setTimeout(function() {
     card.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" });
@@ -663,7 +669,7 @@ priceFile.addEventListener("change", function() {
   priceFile.files[0].text().then(loadPrices);
   priceFile.value = "";            // so the same file can be loaded again
 });
-compareBox.addEventListener("change", showCards);
+compareBox.addEventListener("change", showMode);
 
 // Leaving the page with unsaved changes: the browser asks first
 window.addEventListener("beforeunload", function(event) {

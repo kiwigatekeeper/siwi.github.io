@@ -128,8 +128,7 @@ function fillOurPrices(box) {
   regions.forEach(function(region) {
     let title = box.appendChild(make("h3", "", region.name + " "));
     title.appendChild(make("small", "", howMany(region.lines.length)));
-    let cards = box.appendChild(make("div", "price-cards"));
-    region.cards.forEach(function(lines) { cards.appendChild(makeCard(lines[0], lines)); });
+    box.appendChild(makeLines(region.lines));
   });
   draftLines = editing;
   box.querySelectorAll(".remove, .only-you, .when-editing" + (compareBox.checked ? "" : ", .when-comparing")).forEach(function(e) { e.remove(); });
