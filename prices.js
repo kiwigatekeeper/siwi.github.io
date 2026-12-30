@@ -3,10 +3,11 @@
 //  Sorted by region, one line per country. The search bar finds a line, or adds any country in the world.
 //  Everyone sees the prices written in our-prices.js.
 //  What a visitor changes is saved in their own browser only: nothing is sent to the website.
-//  Needs: data.js, our-prices.js, picker.js, overview.js (findRegion) and script.js (partNames, bodyParts, typeBadge)
+//  Needs: data.js, our-prices.js, picker.js, overview.js (findRegion) and script.js (partNames, typeBadge)
 // =====================================================
 
 let priceKey = "castomize-prices";      // the name of our "drawer" in the browser
+let ourParts = ["wrist", "elbow", "ankle"];      // Castomize has no forearm cast
 
 let section = document.getElementById("ourPrices");
 let editSwitch = document.getElementById("editSwitch");
@@ -51,12 +52,17 @@ function say(text, isProblem) {
 
 // Older lines had a customer and a date. We only keep the prices and the note.
 // If a country had two lines, the note says which one is which.
+// They could also have a forearm price: it goes to the wrist, or in the note if there is already a wrist price.
 function cleanLines(lines) {
   return lines.map(function(line) {
     let twice = lines.filter(function(other) { return other.country === line.country; }).length > 1;
     let clean = { country: line.country, note: line.note || "" };
     if (twice && line.customer) clean.note = (clean.note + " (" + line.customer + " price)").trim();
-    bodyParts.forEach(function(part) { clean[part] = line[part] === undefined ? null : line[part]; });
+    ourParts.forEach(function(part) { clean[part] = line[part] === undefined ? null : line[part]; });
+    if (line.forearm && !clean.wrist) clean.wrist = line.forearm;
+    else if (line.forearm && line.forearm !== clean.wrist) {
+      clean.note = (clean.note + " Old forearm price: " + (typeof line.forearm === "number" ? formatPrice(line.forearm) : line.forearm) + ".").trim();
+    }
     return clean;
   });
 }
@@ -64,7 +70,7 @@ function cleanLines(lines) {
 let siteLines = cleanLines(publishedPrices);
 
 function samePrices(a, b) {
-  return a.country === b.country && bodyParts.every(function(part) { return a[part] === b[part]; });
+  return a.country === b.country && ourParts.every(function(part) { return a[part] === b[part]; });
 }
 
 // Is this line exactly the one of the site?
@@ -151,7 +157,8 @@ function gapText(theirs, ours) {
   return make("span", "gap " + (gap > 0 ? "above" : "below"), Math.abs(gap) + "% " + (gap > 0 ? "more" : "less"));
 }
 
-// One line per competitor, in the same columns as our prices
+// One line per competitor, in the same columns as our prices.
+// We have no forearm cast, so a competitor's forearm price goes under Wrist, with the word "forearm".
 function showRivals(box, line) {
   box.innerHTML = "";
   let rivals = competitorsIn(line.country);
@@ -161,15 +168,18 @@ function showRivals(box, line) {
     title.insertAdjacentHTML("beforeend", typeBadge(rival.type));
     let grid = row.appendChild(make("div", "slots"));
     let products = [];
-    bodyParts.forEach(function(part) {
-      let offer = rival[part];
+    ourParts.forEach(function(part) {
       let cell = grid.appendChild(make("div", "rival-slot"));
-      if (!offer) return cell.appendChild(make("span", "empty", "–"));
-      cell.appendChild(make("span", "rival-price", formatPrice(offer.priceNumber)));
-      let ours = readPrice(line[part]);
-      if (ours) cell.appendChild(gapText(offer.priceNumber, ours));
-      let product = offer.product.split(" (")[0];
-      if (!products.includes(product)) products.push(product);
+      let offers = [rival[part], part === "wrist" ? rival.forearm : null].filter(Boolean);
+      if (offers.length === 0) cell.appendChild(make("span", "empty", "–"));
+      offers.forEach(function(offer) {
+        cell.appendChild(make("span", "rival-price", formatPrice(offer.priceNumber)));
+        if (offer.part === "forearm") cell.appendChild(make("span", "rival-part", "forearm"));
+        let ours = readPrice(line[part]);
+        if (ours) cell.appendChild(gapText(offer.priceNumber, ours));
+        let product = offer.product.split(" (")[0];
+        if (!products.includes(product)) products.push(product);
+      });
     });
     row.appendChild(make("p", "rival-products", products.join(" + ")));
   });
@@ -209,7 +219,7 @@ function groupByRegion(lines) {
 // "Wrist S$50,00", or "S$33,00 to S$50,00" when the prices are different
 function priceRange(lines) {
   let box = make("span", "region-sum");
-  bodyParts.forEach(function(part) {
+  ourParts.forEach(function(part) {
     let prices = lines.map(function(line) { return readPrice(line[part]); }).filter(Boolean);
     if (prices.length === 0) return;
     let low = Math.min.apply(null, prices), high = Math.max.apply(null, prices);
@@ -301,7 +311,7 @@ function makeLines(lines) {
   titles.setAttribute("aria-hidden", "true");          // each box already says its name
   titles.appendChild(make("span"));
   let columns = titles.appendChild(make("div", "slots"));
-  bodyParts.forEach(function(part) { columns.appendChild(make("span", "", shortName(part))); });
+  ourParts.forEach(function(part) { columns.appendChild(make("span", "", shortName(part))); });
   lines.forEach(function(line) { box.appendChild(makeCard(line)); });
 
   // when we compare: one sentence for all the countries without a competitor
@@ -327,9 +337,9 @@ function makeCard(line) {
     name.appendChild(make("span", "only-you", "only you")).title = "Only in your browser: the other visitors do not see this price";
   }
 
-  // 2. the four prices
+  // 2. the three prices
   let slots = row.appendChild(make("div", "slots"));
-  bodyParts.forEach(function(part) {
+  ourParts.forEach(function(part) {
     let slot = slots.appendChild(make("label", "slot"));
     slot.appendChild(make("span", "slot-name", partNames[part]));
     let input = slot.appendChild(make("input"));
@@ -442,14 +452,14 @@ function showMode() {
 // A line for the boxes: prices become text
 function toDraft(line) {
   let copy = { country: line.country, note: line.note };
-  bodyParts.forEach(function(part) { copy[part] = line[part] === null ? "" : formatPrice(line[part]); });
+  ourParts.forEach(function(part) { copy[part] = line[part] === null ? "" : formatPrice(line[part]); });
   return copy;
 }
 
 // What the lines say, in A to Z order, to see if something changed
 function summary(lines) {
   return JSON.stringify(lines.map(function(line) {
-    return [line.country, line.wrist, line.forearm, line.elbow, line.ankle, line.note].join("|");
+    return [line.country, line.wrist, line.elbow, line.ankle, line.note].join("|");
   }).sort());
 }
 
@@ -470,7 +480,7 @@ function stopEditing() {
 function addCountry(name) {
   if (!draftLines) startEditing();
   let line = { country: name, note: "" };
-  bodyParts.forEach(function(part) { line[part] = ""; });
+  ourParts.forEach(function(part) { line[part] = ""; });
   draftLines.unshift(line);
   regionOpen[regionOf(name)] = true;
   showCards();
@@ -503,13 +513,13 @@ function savePrices() {
   let ready = [];
   for (let line of draftLines) {
     let clean = { country: line.country, note: line.note.trim() };
-    for (let part of bodyParts) {
+    for (let part of ourParts) {
       clean[part] = readPrice(line[part]);
       if (Number.isNaN(clean[part])) {
         return problem(line, part, "The " + partNames[part].toLowerCase() + " price for " + line.country + " is not a number. Write it like 120,50.");
       }
     }
-    if (bodyParts.every(function(p) { return clean[p] === null; })) {
+    if (ourParts.every(function(p) { return clean[p] === null; })) {
       return problem(line, "wrist", "Add at least one price for " + line.country + ", or remove the line.");
     }
     ready.push(clean);
@@ -569,11 +579,11 @@ function choose(name) {
 }
 
 // ---------- A file to keep a copy, or to move the prices to another computer ----------
-let fileTitles = ["Country", "Wrist / hand (S$)", "Forearm (S$)", "Elbow (S$)", "Ankle (S$)", "Note"];
+let fileTitles = ["Country", "Wrist / hand (S$)", "Elbow (S$)", "Ankle (S$)", "Note"];
 
 function downloadPrices() {
   let rows = [fileTitles].concat(priceLines.map(function(line) {
-    return [line.country].concat(bodyParts.map(function(part) {
+    return [line.country].concat(ourParts.map(function(part) {
       return line[part] === null ? "" : line[part].toFixed(2);
     }), line.note);
   }));
@@ -609,7 +619,7 @@ function loadPrices(text) {
   let rows = readCsv(text);
   let titles = (rows[0] || []).map(plain);
   function column(name) { return titles.findIndex(function(title) { return title.startsWith(name); }); }
-  if (column("country") === -1 || bodyParts.every(function(part) { return column(part) === -1; })) {
+  if (column("country") === -1 || ourParts.concat("forearm").every(function(part) { return column(part) === -1; })) {
     return say("This file does not look like a Castomize price file. Use one made with the Download button.", true);
   }
 
@@ -617,7 +627,7 @@ function loadPrices(text) {
     function cell(name) { return (row[column(name)] || "").trim(); }
     let known = findCountry(cell("country"));
     let line = { country: known ? known.name : cell("country"), note: cell("note"), customer: cell("customer") };
-    bodyParts.forEach(function(part) {
+    ourParts.concat("forearm").forEach(function(part) {          // a file made before can have a forearm price
       let price = readPrice(cell(part));
       line[part] = price === null || Number.isNaN(price) ? cell(part) : formatPrice(price);
     });

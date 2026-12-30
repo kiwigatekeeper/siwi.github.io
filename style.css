@@ -750,16 +750,16 @@ tbody tr:hover {
 
 .empty-box { margin: 0; padding: 26px 20px; border: 3px dashed var(--ink); border-radius: 16px; text-align: center; }
 
-/* One line per country: name, four prices, note */
+/* One line per country: name, three prices, note */
 .price-cards { padding: 5px 4px 8px; }
 
 .price-line {
   display: grid;
-  grid-template-columns: 170px 316px minmax(0, 1fr);
+  grid-template-columns: 232px 250px minmax(0, 1fr);
   align-items: center;
   column-gap: 12px;
 }
-.editing .price-card > .price-line, .editing .line-titles { grid-template-columns: 170px 316px minmax(0, 1fr) 24px; }
+.editing .price-card > .price-line, .editing .line-titles { grid-template-columns: 232px 250px minmax(0, 1fr) 24px; }
 
 .line-titles { padding: 0 9px 2px; font-size: 12px; text-align: center; }
 
@@ -779,7 +779,7 @@ tbody tr:hover {
 .likely, .only-you { padding: 0 6px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--yellow); font-size: 11px; line-height: 1.35; white-space: nowrap; }
 .only-you { border-style: dashed; }
 
-.slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 
 /* the title above the column says it, screen readers read it here */
 .slot-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -835,7 +835,9 @@ tbody tr:hover {
 .rival-name { margin: 0; padding-left: 30px; font-size: 13px; }
 .rival-name .badge { padding: 0 6px; border-width: 1.5px; font-size: 11px; }
 .rival-slot { text-align: center; font-size: 13px; line-height: 1.25; }
-.rival-price, .gap { display: block; white-space: nowrap; }
+.rival-price, .rival-part, .gap { display: block; white-space: nowrap; }
+.rival-part { font-size: 11px; color: #5f5f5f; }
+.gap + .rival-price { margin-top: 5px; }
 .gap { font-size: 12px; }
 .above, .below { font-weight: bold; }
 .above { color: #1d6b2c; }
@@ -844,8 +846,8 @@ tbody tr:hover {
 .no-rival { margin: 0; padding: 6px 9px 0; border-top: 1px solid #e3e3e3; font-size: 13px; color: #5f5f5f; }
 
 @media (max-width: 1200px) {
-  .price-line { grid-template-columns: 170px 300px minmax(0, 1fr); column-gap: 10px; }
-  .editing .price-card > .price-line, .editing .line-titles { grid-template-columns: 170px 300px minmax(0, 1fr) 24px; }
+  .price-line { grid-template-columns: 170px 234px minmax(0, 1fr); column-gap: 10px; }
+  .editing .price-card > .price-line, .editing .line-titles { grid-template-columns: 170px 234px minmax(0, 1fr) 24px; }
   .slot input { font-size: 13px; }
 }
 
@@ -1210,7 +1212,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 
   .report .compare-help { margin: 0 0 12px; font-size: 11px; }
   .report .price-cards { margin: 0; padding: 0; }
-  .report .price-line { grid-template-columns: 145px 236px minmax(0, 1fr); column-gap: 10px; }
+  .report .price-line { grid-template-columns: 145px 180px minmax(0, 1fr); column-gap: 10px; }
   .report .line-titles { padding: 0 4px 2px; font-size: 9px; break-after: avoid; }
   .report .slot { text-align: center; }
   .report .price-card { padding: 2px 4px; border-radius: 0; break-inside: avoid; }
@@ -1224,6 +1226,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   .report .no-rival { padding: 3px 4px 0; font-size: 9px; }
   .report .rival-slot, .report .gap, .report .rival-products { padding: 0; font-size: 9px; }
   .report .rival-products { grid-column: auto; }
+  .report .rival-part { font-size: 8px; }
   .report .fold { display: block; visibility: visible; opacity: 1; }
 
   .report .rivals { margin: 2px 0 4px; border-top-width: 1px; }
@@ -1270,10 +1273,10 @@ button:disabled { opacity: 0.5; cursor: default; }
   #ourPrices .switch { padding: 4px 9px; font-size: 14px; }
   #ourPrices .price-tools { gap: 8px 14px; margin: 6px 0 12px; }
 
-  /* the name and the four prices on one line, the note after a tap */
+  /* the name and the three prices on one line, the note after a tap */
   .price-region > .fold { margin: 0 -10px; }
   .price-cards { padding: 4px 0 7px; }
-  .price-line { grid-template-columns: minmax(0, 1fr) 210px; column-gap: 4px; }
+  .price-line { grid-template-columns: minmax(0, 1fr) 168px; column-gap: 4px; }
   .line-titles { padding: 0 4px 2px; font-size: 11px; }
   .price-card { padding: 3px 4px; }
   .price-name { gap: 4px; }
@@ -1307,7 +1310,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 /* Small phones */
 @media (max-width: 380px) {
-  .price-line { grid-template-columns: minmax(0, 1fr) 200px; }
+  .price-line { grid-template-columns: minmax(0, 1fr) 160px; }
   .price-name { flex-wrap: wrap; }
   .price-name h3 { flex: 1; font-size: 12px; }
   .likely, .only-you { margin-left: 22px; }
