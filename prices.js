@@ -3,30 +3,20 @@
 //  One card per country. The search bar finds a card, or adds any country in the world.
 //  Everyone sees the prices written in our-prices.js.
 //  What a visitor changes is saved in their own browser only: nothing is sent to the website.
-//  Needs: data.js, world.js, our-prices.js and script.js (partNames, bodyParts, typeBadge)
+//  Needs: data.js, our-prices.js, picker.js and script.js (partNames, bodyParts, typeBadge)
 // =====================================================
 
 let priceKey = "castomize-prices";      // the name of our "drawer" in the browser
-let flagFolder = "https://cdn.jsdelivr.net/npm/circle-flags@2.8.3/flags/";
 
 let section = document.getElementById("ourPrices");
 let editSwitch = document.getElementById("editSwitch");
 let priceList = document.getElementById("priceList");
 let priceSearch = document.getElementById("priceSearch");
-let picker = document.getElementById("countryPicker");
 let priceMessage = document.getElementById("priceMessage");
 let priceFile = document.getElementById("priceFile");
 let compareBox = document.getElementById("compareBox");
 
 // ---------- Small helpers ----------
-
-// Makes an element, with its text. Text typed by people never becomes HTML.
-function make(tag, className, text) {
-  let element = document.createElement(tag);
-  if (className) element.className = className;
-  if (text) element.textContent = text;
-  return element;
-}
 
 // 1014.77 becomes S$1 014,77 (like everywhere else on the page)
 function formatPrice(number) {
@@ -55,71 +45,6 @@ function say(text, isProblem) {
   priceMessage.classList.toggle("problem", Boolean(isProblem));
   priceMessage.classList.toggle("show", text !== "");
   if (!isProblem) messageTimer = setTimeout(function() { priceMessage.classList.remove("show"); }, 5000);
-}
-
-// Small movements, except for people who asked their computer for less motion
-let calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-let bounce = "cubic-bezier(0.34, 1.4, 0.64, 1)";
-function animate(element, steps, time) {
-  if (!calm.matches) return element.animate(steps, { duration: time, easing: bounce });
-}
-
-// ---------- Every country in the world ----------
-
-// Côte d'Ivoire becomes cote d ivoire: no capitals, no accents
-function plain(text) {
-  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-}
-
-// Each country answers to its name, its short names, and its English and French official names
-let languages = ["en", "fr"].map(function(language) { return new Intl.DisplayNames([language], { type: "region" }); });
-let world = worldCountries.map(function(entry) {
-  let names = [entry[1]].concat(otherNames[entry[0]] || [], languages.map(function(l) { return l.of(entry[0].toUpperCase()); }));
-  return { code: entry[0], name: entry[1], names: names.map(plain) };
-});
-
-function findCountry(text) {
-  return world.find(function(c) { return c.names.includes(plain(text)); });
-}
-
-// 0 = exactly this name, 1 = starts with the text, 2 = one of its words does,
-// 3 = contains it, 4 = a letter is missing, 9 = no. The name we show beats the other names by half a point.
-function matchLevel(country, text) {
-  let missing = new RegExp("^" + text.split("").join(".*"), "u");
-  return Math.min.apply(null, country.names.map(function(name, i) {
-    let half = i === 0 ? 0 : 0.5;
-    if (name === text) return half;
-    if (name.startsWith(text)) return 1 + half;
-    if (name.includes(" " + text)) return 2 + half;
-    if (name.includes(text)) return 3 + half;
-    return text.length > 3 && missing.test(name) ? 4 + half : 9;
-  }));
-}
-
-function searchWorld(text) {
-  let typed = plain(text);
-  if (!typed) return world;
-  let found = world.map(function(c) { return { country: c, level: matchLevel(c, typed) }; });
-  let best = Math.min.apply(null, found.map(function(f) { return f.level; }));
-  return found
-    .filter(function(f) { return f.level < 9 && (f.level < 4 || best >= 4); })
-    .sort(function(a, b) { return a.level - b.level; })      // same level: stays in A to Z order
-    .map(function(f) { return f.country; });
-}
-
-// A round flag. If the picture cannot load, the first two letters stay visible.
-function flag(countryName) {
-  let country = findCountry(countryName);
-  let circle = make("span", "flag", countryName.slice(0, 2).toUpperCase());
-  circle.setAttribute("aria-hidden", "true");
-  if (country) {
-    let image = circle.appendChild(make("img"));
-    image.loading = "lazy";
-    image.alt = "";
-    image.onerror = function() { image.remove(); };
-    image.src = flagFolder + country.code + ".svg";
-  }
-  return circle;
 }
 
 // ---------- The prices of the site, and the browser's memory ----------
@@ -445,64 +370,33 @@ function savePrices() {
 }
 
 // ---------- The search bar: find a country, or add it ----------
-let choices = [];          // what the list shows now
-let chosen = -1;           // the one picked with the arrow keys
-
 function myLine(name) {
   return (draftLines || priceLines).find(function(line) { return line.country === name; });
 }
 
-function openPicker() {
-  let typed = priceSearch.value.trim();
-  let found = searchWorld(typed);
-  // my own countries can have a name that is not in the list
-  let mine = (draftLines || priceLines).filter(function(line) {
-    return !findCountry(line.country) && plain(line.country).includes(plain(typed));
-  });
-  choices = mine.concat(found).map(function(c) { return c.name || c.country; });
-  let isNew = typed && choices.length === 0;
-  if (isNew) choices = [typed];
+setupPicker({
+  input: priceSearch,
+  panel: document.getElementById("countryPicker"),
+  list: function(typed) {
+    // my own countries can have a name that is not in the list
+    let mine = (draftLines || priceLines).filter(function(line) {
+      return !findCountry(line.country) && plain(line.country).includes(plain(typed));
+    });
+    let names = mine.concat(searchWorld(typed)).map(function(c) { return c.name || c.country; });
+    let items = names.map(priceChoice);
+    if (typed && names.length === 0) {
+      items = [{ text: "No country has this name. You can still add it:" }, priceChoice(typed)];
+    }
+    return items;
+  }
+});
 
-  picker.innerHTML = "";
-  if (isNew) picker.appendChild(make("p", "picker-hint", "No country has this name. You can still add it:"));
-  choices.forEach(function(name, i) {
-    let option = picker.appendChild(make("div", "option"));
-    option.id = "country-" + i;
-    option.setAttribute("role", "option");
-    option.appendChild(flag(name));
-    option.appendChild(make("span", "option-name", name));
-    let done = Boolean(myLine(name));
-    option.classList.toggle("done", done);
-    option.appendChild(make("span", "option-sign", done ? "✓" : "＋"));
-    option.addEventListener("click", function() { choose(name); });
-    option.addEventListener("mousemove", function() { if (chosen !== i) pointAt(i); });
-  });
-  picker.scrollTop = 0;
-  picker.classList.add("open");
-  priceSearch.setAttribute("aria-expanded", "true");
-  pointAt(typed ? 0 : -1);
-}
-
-function closePicker() {
-  picker.classList.remove("open");
-  priceSearch.setAttribute("aria-expanded", "false");
-  priceSearch.removeAttribute("aria-activedescendant");
-}
-
-function pointAt(i) {
-  let options = picker.querySelectorAll(".option");
-  if (options[chosen]) options[chosen].classList.remove("chosen");
-  chosen = i;
-  if (!options[i]) return priceSearch.removeAttribute("aria-activedescendant");
-  options[i].classList.add("chosen");
-  options[i].scrollIntoView({ block: "nearest" });
-  priceSearch.setAttribute("aria-activedescendant", options[i].id);
+function priceChoice(name) {
+  return { name: name, icon: flag(name), done: Boolean(myLine(name)), pick: function() { choose(name); } };
 }
 
 // A country with prices: go to its card. Another one: add a card.
 function choose(name) {
-  priceSearch.value = "";
-  closePicker();
   let line = myLine(name);
   if (!line) return addCountry(name);
 
@@ -512,25 +406,6 @@ function choose(name) {
   card.classList.add("found");
   setTimeout(function() { card.classList.remove("found"); }, 1600);
 }
-
-priceSearch.addEventListener("focus", openPicker);
-priceSearch.addEventListener("click", function() { if (!picker.classList.contains("open")) openPicker(); });
-priceSearch.addEventListener("input", openPicker);
-priceSearch.addEventListener("blur", closePicker);
-picker.addEventListener("mousedown", function(event) { event.preventDefault(); });   // keep the cursor in the search bar
-priceSearch.addEventListener("keydown", function(event) {
-  let isOpen = picker.classList.contains("open");
-  let perLine = getComputedStyle(picker).gridTemplateColumns.split(" ").length;
-  let steps = { ArrowDown: chosen === -1 ? 1 : perLine, ArrowUp: -perLine };
-  if (event.key === "Escape") closePicker();
-  if (event.key === "Enter" && isOpen && choices[chosen]) choose(choices[chosen]);
-  if (steps[event.key]) {
-    event.preventDefault();
-    if (!isOpen) openPicker();
-    let next = chosen + steps[event.key];
-    if (next >= 0 && next < choices.length) pointAt(next);
-  }
-});
 
 // ---------- A file to keep a copy, or to move the prices to another computer ----------
 let fileTitles = ["Country", "Wrist / hand (S$)", "Forearm (S$)", "Elbow (S$)", "Ankle (S$)", "Note"];

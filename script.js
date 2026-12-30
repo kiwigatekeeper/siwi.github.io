@@ -48,111 +48,6 @@ document.getElementById("statFractures").textContent = formatNumber(totalForearm
 document.getElementById("statPrices").textContent = countriesWithPrices;
 
 // =====================================================
-//  TABLE with 3 tabs: fractures, prices, billing codes
-// =====================================================
-let tableHead = document.getElementById("tableHead");
-let tableBody = document.getElementById("tableBody");
-
-let mode = "fractures";          // which tab is open
-let currentList = countries.slice();
-let sortKey = null;
-let sortUp = true;
-
-// What to write in a cell of the table
-function cellText(c, part, mode) {
-  if (mode === "fractures") return formatNumber(c.fractures[part]);
-  return formatText(mode === "prices" ? c.prices[part] : c.codes[part]);
-}
-
-function showTable(list) {
-  // 1. Column titles
-  let headHtml = "<tr><th data-key='country'>Country</th>";
-  bodyParts.forEach(function(part) {
-    if (mode === "fractures") {
-      headHtml = headHtml + "<th data-key='" + part + "'>" + partNames[part] + "</th>";
-    } else {
-      headHtml = headHtml + "<th>" + partNames[part] + "</th>";
-    }
-  });
-  headHtml = headHtml + "</tr>";
-  tableHead.innerHTML = headHtml;
-
-  // show the little arrow on the sorted column
-  if (sortKey) {
-    let sortedHeader = tableHead.querySelector("th[data-key='" + sortKey + "']");
-    if (sortedHeader) {
-      sortedHeader.classList.add(sortUp ? "up" : "down");
-    }
-  }
-
-  // clicking a column title sorts the table
-  tableHead.querySelectorAll("th[data-key]").forEach(function(header) {
-    header.addEventListener("click", function() {
-      sortBy(header.dataset.key);
-    });
-  });
-
-  // 2. One row per country
-  tableBody.innerHTML = "";
-  list.forEach(function(c) {
-    let rowHtml = "<td><strong>" + c.country + "</strong></td>";
-    bodyParts.forEach(function(part) {
-      rowHtml = rowHtml + "<td>" + cellText(c, part, mode) + "</td>";
-    });
-
-    let row = document.createElement("tr");
-    row.innerHTML = rowHtml;
-    row.addEventListener("click", function() {
-      showDetails(c);
-    });
-    tableBody.appendChild(row);
-  });
-}
-
-function sortBy(key) {
-  if (sortKey === key) {
-    sortUp = !sortUp;
-  } else {
-    sortKey = key;
-    sortUp = key === "country";
-  }
-
-  currentList.sort(function(a, b) {
-    let valueA = key === "country" ? a.country : (a.fractures[key] || 0);
-    let valueB = key === "country" ? b.country : (b.fractures[key] || 0);
-    if (valueA < valueB) return sortUp ? -1 : 1;
-    if (valueA > valueB) return sortUp ? 1 : -1;
-    return 0;
-  });
-
-  showTable(currentList);
-}
-
-// Tabs
-document.querySelectorAll(".tab").forEach(function(tab) {
-  tab.addEventListener("click", function() {
-    document.querySelectorAll(".tab").forEach(function(t) {
-      t.classList.remove("active");
-    });
-    tab.classList.add("active");
-    mode = tab.dataset.mode;
-    if (mode !== "fractures" && sortKey !== "country") {
-      sortKey = null;
-    }
-    showTable(currentList);
-  });
-});
-
-// Search
-document.getElementById("search").addEventListener("input", function() {
-  let text = this.value.toLowerCase();
-  currentList = countries.filter(function(c) {
-    return c.country.toLowerCase().includes(text);
-  });
-  showTable(currentList);
-});
-
-// =====================================================
 //  DETAILS panel (opens from the table or the map)
 // =====================================================
 let details = document.getElementById("details");
@@ -766,7 +661,6 @@ function setupMenu() {
 }
 
 // ---------- Start ----------
-showTable(currentList);
 setupMenu();
 
 // The chart is drawn like a picture, so we wait until Gotham has loaded first

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Market Opportunity</title>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261229j">
+    <link rel="stylesheet" href="style.css?v=20261230a">
   </head>
   <body>
 
@@ -117,14 +117,21 @@
         <button class="tab" data-mode="prices">💰 Competitor prices</button>
         <button class="tab" data-mode="codes">🧾 Billing codes</button>
       </div>
-      <input id="search" class="search" type="text" placeholder="🔍 Search a country...">
+      <div class="finder">
+        <input id="search" class="search" type="text" placeholder="🔍 Add countries or regions..." autocomplete="off"
+          role="combobox" aria-label="Add countries or regions" aria-expanded="false" aria-controls="overviewPicker" aria-autocomplete="list">
+        <div id="overviewPicker" class="picker" role="listbox" aria-multiselectable="true" aria-label="Regions and countries"></div>
+      </div>
+      <div id="picked" class="picked"></div>
       <div class="table-box tall">
         <table>
           <thead id="tableHead"></thead>
           <tbody id="tableBody"></tbody>
+          <tfoot id="tableFoot"></tfoot>
         </table>
       </div>
-      <p class="hint">Click a column title to sort. Click a country to see all its details.</p>
+      <p id="overviewNote" class="overview-note"></p>
+      <p class="hint">Click a column title to sort, a region to fold it, or a country to see its details. Wrist fractures are already counted inside forearm, so do not add these two columns together.</p>
     </div>
 
     <!-- Castomize prices: read them, or switch on Edit to change them (see prices.js) -->
@@ -182,11 +189,13 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
     <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
-    <script src="data.js?v=20261229j"></script>
-    <script src="script.js?v=20261229j"></script>
-    <script src="world.js?v=20261229j"></script>
-    <script src="our-prices.js?v=20261229j"></script>
-    <script src="prices.js?v=20261229j"></script>
-    <script src="print.js?v=20261229j"></script>
+    <script src="data.js?v=20261230a"></script>
+    <script src="script.js?v=20261230a"></script>
+    <script src="world.js?v=20261230a"></script>
+    <script src="picker.js?v=20261230a"></script>
+    <script src="overview.js?v=20261230a"></script>
+    <script src="our-prices.js?v=20261230a"></script>
+    <script src="prices.js?v=20261230a"></script>
+    <script src="print.js?v=20261230a"></script>
   </body>
 </html>

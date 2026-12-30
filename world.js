@@ -62,3 +62,27 @@ let otherNames = {
   nl: ["holland"], kr: ["korea"], sa: ["ksa"], mm: ["burma"], cz: ["czechia"], sz: ["swaziland"], tl: ["east timor"],
   cv: ["cabo verde"], cd: ["drc", "democratic republic of the congo"], cg: ["republic of the congo"], mo: ["macau"]
 };
+
+// The regions you can pick in "Country overview". The first six cover the world without overlap,
+// the others are smaller groups. Small overseas territories (Gibraltar, Reunion...) are left out.
+//   other: more names people type
+let worldRegions = [
+  { name: "Europe", other: [], codes: "al ad at by be ba bg hr cy cz dk ee fi fr de gr hu is ie it lv li lt lu mt md mc me nl mk no pl pt ro ru sm rs sk si es se ch ua gb va xk" },
+  { name: "Asia", other: ["asie", "apac"], codes: "af am az bh bd bt bn kh cn ge hk in id ir iq il jp jo kz kw kg la lb mo my mv mn mm np kp om pk ps ph qa sa sg kr lk sy tw tj th tl tr tm ae uz vn ye" },
+  { name: "Africa", other: ["afrique"], codes: "dz ao bj bw bf bi cv cm cf td km cg cd ci dj eg gq er sz et ga gm gh gn gw ke ls lr ly mg mw ml mr mu ma mz na ne ng rw st sn sc sl so za ss sd tz tg tn ug zm zw" },
+  { name: "North America", other: ["amerique du nord"], codes: "us ca" },
+  { name: "Latin America", other: ["amerique latine", "south america", "amerique du sud", "central america", "caribbean", "latam"], codes: "ag ar bs bb bz bo br cl co cr cu dm do ec sv gd gt gy ht hn jm mx ni pa py pe kn lc vc sr tt uy ve" },
+  { name: "Oceania", other: ["oceanie", "apac", "pacific"], codes: "au fj ki mh fm nr nz pw pg ws sb to tv vu" },
+  { name: "European Union", other: ["eu", "ue", "union europeenne"], codes: "at be bg hr cy cz dk ee fi fr de gr hu ie it lv lt lu mt nl pl pt ro sk si es se" },
+  { name: "Nordics", other: ["nordic countries", "pays nordiques", "scandinavia", "scandinavie"], codes: "dk fi is no se" },
+  { name: "DACH", other: ["german speaking", "germany austria switzerland"], codes: "de at ch" },
+  { name: "Benelux", other: [], codes: "be nl lu" },
+  { name: "Eastern Europe", other: ["europe de l est"], codes: "by bg cz hu md pl ro ru sk ua" },
+  { name: "Middle East", other: ["moyen orient", "mena"], codes: "bh eg ir iq il jo kw lb om ps qa sa sy tr ae ye" },
+  { name: "Gulf countries", other: ["gcc", "golfe", "pays du golfe"], codes: "bh kw om qa sa ae" },
+  { name: "North Africa", other: ["afrique du nord", "maghreb", "mena"], codes: "dz eg ly ma sd tn" },
+  { name: "East Asia", other: ["asie de l est"], codes: "cn hk jp kp kr mn mo tw" },
+  { name: "Southeast Asia", other: ["south east asia", "asean", "asie du sud est"], codes: "bn kh id la my mm ph sg th tl vn" },
+  { name: "South Asia", other: ["asie du sud"], codes: "af bd bt in mv np pk lk" },
+  { name: "Central Asia", other: ["asie centrale"], codes: "kz kg tj tm uz" }
+];

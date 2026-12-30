@@ -2,7 +2,7 @@
 //  SAVE AS PDF
 //  Tick the parts you want. We build a clean document with the logo on every page,
 //  then the browser's own print window saves it as a PDF.
-//  Needs: script.js and prices.js
+//  Needs: script.js, overview.js and prices.js
 // =====================================================
 
 let printBox = document.getElementById("printBox");
@@ -40,10 +40,11 @@ let printParts = [
   {
     id: "countryTable", title: "📋 Country overview",
     about: function() {
-      return currentList.length === countries.length ? "All " + countries.length + " countries"
-        : "Only the countries you searched (" + currentList.length + ")";
+      let names = picked.regions.concat(picked.countries);
+      if (names.length === 0) return "All " + countries.length + " countries";
+      return "What you picked: " + names.slice(0, 3).join(", ") + (names.length > 3 ? " and " + (names.length - 3) + " more" : "") +
+        " (" + howMany(shownCountries().length) + ")";
     },
-    canPrint: function() { return currentList.length > 0; },
     fill: fillOverview
   },
   {
@@ -104,15 +105,17 @@ function fillCompetitors(box) {
 // One table for each small box that is ticked: fractures, prices, codes
 function fillOverview(box) {
   printChoices.querySelectorAll(".print-tables input:checked").forEach(function(input) {
-    let html = "<h3>" + overviewTables[input.value] + "</h3><table><thead><tr><th>Country</th>";
-    bodyParts.forEach(function(part) { html = html + "<th>" + partNames[part] + "</th>"; });
-    html = html + "</tr></thead><tbody>";
-    currentList.forEach(function(c) {
-      html = html + "<tr><td><strong>" + c.country + "</strong></td>";
-      bodyParts.forEach(function(part) { html = html + "<td>" + cellText(c, part, input.value) + "</td>"; });
-      html = html + "</tr>";
-    });
-    box.insertAdjacentHTML("beforeend", html + "</tbody></table>");
+    let html = overviewHtml(input.value);
+    box.insertAdjacentHTML("beforeend", "<h3>" + overviewTables[input.value] + "</h3><table><thead>" + html.head +
+      "</thead><tbody>" + html.body + "</tbody><tfoot>" + html.foot + "</tfoot></table>");
+    if (input.value === "fractures") {
+      box.appendChild(make("p", "report-note", (overlapText() + " Wrist fractures are already counted inside forearm.").trim()));
+    }
+  });
+  // on paper, the buttons that fold a region become simple text
+  box.querySelectorAll(".region-fold").forEach(function(button) {
+    button.querySelector(".arrow").remove();
+    button.replaceWith.apply(button, button.childNodes);
   });
 }
 
