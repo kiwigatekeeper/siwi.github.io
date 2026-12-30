@@ -22,7 +22,9 @@ function formatText(text) {
   if (!text) {
     return "<span class='empty'>–</span>";
   }
-  return text.split(" · ").join("<br>");
+  // a price always stays in one piece: S$225,36 is never cut over two lines
+  return text.split(" · ").join("<br>")
+    .replace(/S\$\d[\d ]*,\d\d/g, "<span class='one-piece'>$&</span>");
 }
 
 function hasPrice(c) {
